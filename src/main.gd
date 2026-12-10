@@ -5,6 +5,10 @@ extends Node3D
 ##   --shot=PATH      save a screenshot to PATH after --frames frames, then quit
 ##   --frames=N       frames to wait before the screenshot (default 150)
 ##   --look=YAW,PITCH first-person look direction in degrees
+##   --spot=X,Y,Z     stand at a boat-local point (after --boat)
+##   --full=N         fullness 0-100 (hunger)
+##   --snacks=N       N gimbap and N cup noodles in the bag
+##   --cook=STATION   open the cooking menu at board / burner / galley
 ##   --ext=X,Y,Z      use an outside camera at this offset from the boat
 ##   --waves=X        wave height multiplier
 ##   --aboard         start on the boat instead of on the quay
@@ -33,6 +37,7 @@ const Data := preload("res://src/data.gd")
 const HarborScript := preload("res://src/harbor.gd")
 const GameScript := preload("res://src/game.gd")
 const MenuScript := preload("res://src/ui/menu.gd")
+const CookScript := preload("res://src/ui/cook.gd")
 const HudScript := preload("res://src/ui/hud.gd")
 const ChartScript := preload("res://src/ui/chart.gd")
 const DexScript := preload("res://src/ui/dex.gd")
@@ -62,6 +67,10 @@ var env: Environment
 var sky_mat: ProceduralSkyMaterial
 var regions: Node3D
 var atmosphere: Node3D
+var cook: CanvasLayer
+var _hunger_stage := 0
+var _toured: Dictionary = {}     # boats whose new gear has been pointed out
+var _growl_t := 0.0
 
 var _buoy: Node3D
 var _shark: Node3D
@@ -153,6 +162,12 @@ func _ready() -> void:
 	menu.player = player
 	menu.thumbs = thumbs
 	add_child(menu)
+	cook = CookScript.new()
+	cook.name = "Cook"
+	cook.game = game
+	cook.player = player
+	cook.thumbs = thumbs
+	add_child(cook)
 
 	chart = ChartScript.new()
 	chart.name = "Chart"
@@ -174,6 +189,10 @@ func _ready() -> void:
 	boat.blocked.connect(func(reason: String) -> void: player.say(reason))
 	boat.ran_dry.connect(_on_ran_dry)
 	player.find_tank = _near_tank
+	player.find_station = _near_station
+	player.game = game
+	player.station_used.connect(_on_station)
+	player.boarded.connect(_on_boarded)
 	_setup_scenery()
 	_parse_args()
 	# Grab the mouse straight away; Esc frees it and a click grabs it again.
@@ -202,6 +221,7 @@ func _setup_input() -> void:
 	_add_key("map", KEY_M)
 	_add_key("dex", KEY_TAB)
 	_add_key("tow", KEY_T)
+	_add_key("eat", KEY_H)
 
 
 func _setup_environment() -> void:
@@ -223,6 +243,13 @@ func _setup_environment() -> void:
 	env.ambient_light_energy = 1.0
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 6.0
+	env.ssao_enabled = true
+	env.ssao_radius = 1.2
+	env.ssao_intensity = 1.6
+	env.ssao_power = 1.4
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.08
 	env.glow_enabled = true
 	env.glow_intensity = 0.5
 	env.glow_bloom = 0.05
@@ -298,6 +325,85 @@ func _near_tank() -> Node3D:
 	return dock_tank if dd < 1.6 else null
 
 
+## Galley gear within reach on the boat: {"kind", "dist"} or {}.
+func _near_station() -> Dictionary:
+	if not (player.aboard and boat.has_boat()):
+		return {}
+	var local: Vector3 = player.local_position()
+	var best := {}
+	for st in boat.stations:
+		var p: Vector3 = st["local"]
+		var d := Vector2(local.x - p.x, local.z - p.z).length()
+		if d < 1.0 and absf(local.y - p.y) < 1.4 and (best.is_empty() or d < best["dist"]):
+			best = {"kind": st["kind"], "dist": d}
+	return best
+
+
+## First time aboard a new boat: point out what it has that the last one did not.
+func _on_boarded() -> void:
+	var id: String = game.boat
+	if id == "" or _toured.has(id):
+		return
+	_toured[id] = true
+	var lines := {
+		"motorboat": "새 배! 뱃머리에 도마가 있다 — 잡은 물고기를 회 떠 먹을 수 있다",
+		"trawler": "새 배! 버너로 생선을 굽고 라면을 끓인다. 밤바다엔 집어등이 켜진다",
+		"deepsea": "새 배! 선실에 들어가 보자 — 조타실에서 창 너머로 키를 잡고, 주방에서 매운탕, 침실에서 한숨 잘 수 있다",
+	}
+	if lines.has(id):
+		await get_tree().create_timer(2.5).timeout
+		player.say(lines[id])
+
+
+func _on_station(kind: String) -> void:
+	if fishing.busy() or _overlay_open():
+		return
+	if kind == "bunk":
+		game.nap()
+		hud.flash_black()
+		player.say("잠깐 눈을 붙였다… 개운하다!")
+		return
+	cook.open.call_deferred(kind)
+
+
+## H: eat a gimbap from the bag.
+func _eat_snack() -> void:
+	if game.snacks.get("kimbap", 0) <= 0:
+		player.say("가방에 김밥이 없다 — 수산시장 매점에서 사 두자")
+		return
+	if game.fullness >= 95.0:
+		player.say("아직 배부르다")
+		return
+	var r: Dictionary = game.eat("kimbap")
+	player.say("김밥 한 줄 뚝딱! 포만감 +%d  (남은 김밥 %d)" % [int(round(r["gain"])), game.snacks["kimbap"]])
+
+
+## Hunger runs down with what you are doing; say so when it crosses a line.
+func _tick_hunger(dt: float) -> void:
+	var mul := 1.0
+	if fishing.state == FishingScript.State.FIGHT:
+		mul = 1.5
+	elif player.at_helm and boat.rowing and absf(boat.row) > 0.05:
+		mul = 1.8
+	elif Input.is_action_pressed("sprint") and player.input_enabled and player.body.velocity.length() > 4.0:
+		mul = 1.3
+	var cold: bool = Data.zone_at(player.global_position) == "ice"
+	game.tick_hunger(dt, mul, cold)
+	var stage: int = game.hunger_stage()
+	if stage > _hunger_stage:
+		match stage:
+			1: player.say("출출하다… 뭐 좀 먹을까 ([H] 김밥, 배에선 도마·버너)")
+			2: player.say("배고프다! 힘이 안 들어간다")
+			3: player.say("기운이 하나도 없다… 뭐라도 먹자")
+		_growl_t = 0.0
+	_hunger_stage = stage
+	if stage >= 2:
+		_growl_t += dt
+		if _growl_t > 40.0:
+			_growl_t = 0.0
+			player.say("꼬르륵…")
+
+
 func give_boat(id: String) -> void:
 	game.boat = id
 	game.fuel = game.fuel_max()
@@ -323,7 +429,7 @@ func _tow() -> void:
 
 
 func _overlay_open() -> bool:
-	return menu.is_open or chart.is_open or dex.is_open
+	return menu.is_open or chart.is_open or dex.is_open or cook.is_open
 
 
 func _toggle(o: CanvasLayer) -> void:
@@ -342,6 +448,10 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("tow") and player.aboard and boat.has_boat() and not boat.moored \
 			and not _overlay_open():
 		_tow()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("eat") and not _overlay_open() and player.input_enabled and not fishing.busy():
+		_eat_snack()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("map"):
@@ -394,6 +504,13 @@ func _hint() -> String:
 		return fishing.status
 	if player.peeking():
 		return "[E] 그만 보기"
+	var st := _near_station()
+	if not st.is_empty() and not player.near_helm():
+		match st["kind"]:
+			"board": return "[E] 도마 — 회 떠 먹기"
+			"burner": return "[E] 버너 — 생선구이·라면"
+			"galley": return "[E] 주방 — 매운탕 끓이기"
+			"bunk": return "[E] 침대 — 잠깐 눈 붙이기"
 	if _near_tank():
 		return "[E] 어창 들여다보기  (%d/%d)" % [game.hold.size(), game.hold_capacity()]
 	if player.aboard and boat.has_boat() and not boat.moored and \
@@ -419,6 +536,8 @@ func _process(dt: float) -> void:
 
 	if _buoy:
 		_buoy.position.y = ocean.get_height(_buoy.position.x, _buoy.position.z) - 0.5
+	_tick_hunger(dt)
+	boat.set_lamp_glow(0.35 + 1.6 * atmosphere.darkness)
 	if _shark:
 		# Lazy circle, dorsal fin just breaking the surface. Stays outside the
 		# breakwater until the boat comes out to it.
@@ -503,6 +622,18 @@ func _parse_args() -> void:
 				var u := val.split(",")
 				game.levels[u[0]] = int(u[1])
 				game.changed.emit()
+			"--spot":
+				# Stand at a boat-local deck point: --spot=X,Y,Z
+				var v := val.split(",")
+				player._place(true, BoatScript.GHOST_ORIGIN + Vector3(float(v[0]), float(v[1]), float(v[2])))
+				player.look_yaw = 0.0
+			"--full":
+				game.fullness = float(val)
+				_hunger_stage = game.hunger_stage()
+			"--snacks":
+				game.snacks = {"kimbap": int(val), "cup_noodle": int(val)}
+			"--cook":
+				cook.open.call_deferred(val)
 			"--hold":
 				var rng := RandomNumberGenerator.new()
 				rng.seed = 3
@@ -726,4 +857,69 @@ func _selftest() -> void:
 	print("SELFTEST all_stop gear=", boat.gear_name(), " knots=", snappedf(boat.knots(), 0.1))
 	await _tap("engine")
 	print("SELFTEST engine_off=", not boat.running())
+
+	# Hunger and cooking: a snack from the bag, then grill a fish at the burner.
+	player.at_helm = false
+	game.fullness = 20.0
+	game.snacks["kimbap"] = 1
+	await _tap("eat")
+	print("SELFTEST ate_kimbap fullness=", snappedf(game.fullness, 0.1), " kimbap_left=", game.snacks["kimbap"])
+	var fish0: Dictionary = Data.FISH[1]
+	game.add_catch(fish0, 40.0, fish0["price"])
+	var burner_spot: Vector3 = Vector3.ZERO
+	for st in boat.stations:
+		if st["kind"] == "burner":
+			burner_spot = st["local"]
+	player._place(true, BoatScript.GHOST_ORIGIN + burner_spot + Vector3(0.0, 0.05, 0.0))
+	await _wait(0.4)
+	print("SELFTEST station_hint=", _hint())
+	await _tap("interact")
+	await _wait(0.2)
+	print("SELFTEST cook_open=", cook.is_open)
+	var hold_before: int = game.hold.size()
+	var full_before: float = game.fullness
+	cook._start("grilled")
+	await _wait(4.6)
+	print("SELFTEST grilled hold ", hold_before, "->", game.hold.size(), " fullness ", snappedf(full_before, 0.1),
+		"->", snappedf(game.fullness, 0.1), " buffs=", game.buffs.keys())
+	await _wait(3.0)
+	print("SELFTEST cook_closed=", not cook.is_open)
+
+	# The deep-sea boat: built-in hull armour, a walk-in cabin, stew and a nap.
+	give_boat("deepsea")
+	await _wait(0.3)
+	print("SELFTEST deepsea trench_block='", game.zone_block("trench"), "' beyond_block='", game.zone_block("beyond"),
+		"' stations=", boat.stations.map(func(x): return x["kind"]))
+	player._place(true, BoatScript.GHOST_ORIGIN + Vector3(0.0, 1.8, 4.2))
+	await _wait(1.0)
+	var floor_y: float = player.local_position().y
+	print("SELFTEST cabin_floor_y=", snappedf(floor_y, 0.01), " on_floor=", player.body.is_on_floor())
+	for i in 2:
+		var f2: Dictionary = Data.FISH[i + 4]
+		game.add_catch(f2, 30.0, f2["price"])
+	game.fullness = 30.0
+	var galley_spot := Vector3.ZERO
+	var bunk_spot := Vector3.ZERO
+	for st in boat.stations:
+		if st["kind"] == "galley":
+			galley_spot = st["local"]
+		elif st["kind"] == "bunk":
+			bunk_spot = st["local"]
+	player._place(true, BoatScript.GHOST_ORIGIN + galley_spot + Vector3(0.0, 0.2, 0.0))
+	await _wait(0.5)
+	print("SELFTEST galley_hint=", _hint())
+	await _tap("interact")
+	await _wait(0.2)
+	var n_before: int = game.hold.size()
+	cook._start("stew")
+	await _wait(6.6)
+	print("SELFTEST stew hold ", n_before, "->", game.hold.size(), " fullness=", snappedf(game.fullness, 0.1),
+		" buffs=", game.buffs.keys())
+	await _wait(3.0)
+	player._place(true, BoatScript.GHOST_ORIGIN + bunk_spot + Vector3(0.0, 0.2, 0.0))
+	await _wait(0.5)
+	print("SELFTEST bunk_hint=", _hint())
+	await _tap("interact")
+	await _wait(0.3)
+	print("SELFTEST napped rested=", game.buffs.has("rested"))
 	get_tree().quit()

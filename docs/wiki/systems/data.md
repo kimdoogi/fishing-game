@@ -134,6 +134,19 @@ DEX_REWARDS = [[10, 1000], [20, 3000], [30, 8000], [40, 20000], [-1, 50000]]   #
 | `LAND_RECTS` | 육지 사각형 `[min_x, min_z, max_x, max_z]` 5개 (부두·마을·잔교·서/동 방파제) — **harbor.gd 슬래브와 일치해야 함** | [world.md §6](world.md#6-항구--harborgd) |
 | `PLACES` | 해도 지명 `[이름, x, z]` 4개 | [ui.md §3](ui.md#3-해도-map_viewgd--chartgd) |
 
+### 배고픔·요리 표 (`data.gd`)
+
+| 상수 | 내용 |
+|---|---|
+| `BOATS[id]["kit"]` / `["armor"]` | 배의 조리 설비(`board`·`burner`·`galley`·`bunk`) / 내장 선체 보강 (원양 어선 2) |
+| `FULL_DRAIN` | 6.0 — 포만감이 1분에 줄어드는 기본량 |
+| `SNACKS` | 김밥 300원 · 컵라면 500원, 각 최대 3개 |
+| `FOODS` | `{id: {name, station, fish(재료 물고기 수), snack?, full: [기본, cm당, 최대], secs, buffs: [[id, 초]], icon}}` — 김밥·컵라면·회·생선구이·매운탕 |
+| `STATION_CAN` | 설비가 할 수 있는 요리 설비 목록 (주방은 버너·도마 요리도 됨) |
+| `BUFFS` | 신선함(릴 +10%) · 든든함(소모 ×0.6) · 뜨끈함(추위 추가 소모 없음) · 개운함(체력 회복 ×1.5) |
+
+`Game`의 배고픔 함수: `tick_hunger(dt, 배율, 추움)`, `hunger_stage()` 0–3, `reel_mul()`, `walk_mul()`, `can_run()`, `cast_cap()`, `recover_mul()`, `buy_snack(id)`, `cook_block(food, station)`, `edible()`(장화 제외, 싼 것부터), `food_value(food, items)`, `eat(food, items)`, `nap()`, `hull_level()`(산 보강 + 내장), `has_kit(kind)`.
+
 ## 2. `Data` static 함수
 
 | 함수 | 반환 | 메모 |
@@ -168,6 +181,9 @@ DEX_REWARDS = [[10, 1000], [20, 3000], [30, 8000], [40, 20000], [-1, 50000]]   #
 | `rewarded` | Array | [] | 이미 받은 도감 보상 임계값 |
 | `explored`, `explored_version`, `map_w`, `map_h` | | 70 × 111 칸 | 해도 탐험 격자 ([ui.md](ui.md#탐험-격자와-항적-game)) |
 | `trail` | Array[Vector2] | [] | 배가 지나온 점 (최대 600) |
+| `fullness` | float | 100 | 포만감 0–100 |
+| `snacks` | Dictionary | `{"kimbap": 1, "cup_noodle": 0}` | 가방 속 간식 (각 최대 3) |
+| `buffs` | Dictionary | {} | `{버프 id: 남은 초}` |
 
 ### 상수
 

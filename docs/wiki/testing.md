@@ -92,6 +92,10 @@ foreach ($f in "main.gd","data.gd","game.gd","assets.gd","harbor.gd","boat/boat.
 | `--waves=X` | `atmosphere.wave_override = X` — 모든 구역의 파도 배율을 X로 고정 |
 | `--at=ZONE[,DX,DZ]` | 배를 그 구역 중심(+오프셋)으로 순간이동, 정박 해제, 플레이어를 `spawn` 지점에 태움, `look_yaw = 0`. 중심이 없는 구역(harbor·coast·deep)은 (0, −300) |
 | `--look=YAW,PITCH` | 시선(도). 승선 중이면 배 머리 기준 |
+| `--spot=X,Y,Z` | `--boat` 뒤. 배 로컬 좌표(갑판·선실 안)에 세움, `look_yaw = 0` |
+| `--full=N` | 포만감 N (0–100) |
+| `--snacks=N` | 김밥·컵라면 각 N개 |
+| `--cook=STATION` | 요리 화면을 연다: `board`·`burner`·`galley` (`--hold`로 물고기를 먼저 넣을 것) |
 | `--colliders` | 현재 선체의 갑판 충돌체를 반투명 분홍 박스로 그림 (배 노드에 직접 붙어 `set_hull`로 지워지지 않음) |
 | `--scene=charge\|bite\|fight` | 낚싯대를 그 순간으로 ([fishing.md §10](systems/fishing.md#10-디버그-진입점)) |
 | `--fish=INDEX,CM[,VARIANT]` | `FISH[INDEX]`(0부터)를 CM 크기로 막 낚은 상태 — 카드와 손에 든 물고기. VARIANT = `giant`/`gold`/`rainbow` |
@@ -148,6 +152,16 @@ foreach ($f in "main.gd","data.gd","game.gd","assets.gd","harbor.gd","boat/boat.
 | 26 | `gear= knots= moored= heading=` | 전속 운항 상태 | `전속`, `false` |
 | 27 | `all_stop gear= knots=` | Space → 기어 정지, 3초 감속 | `정지`, 줄어든 속도 |
 | 28 | `engine_off=` | R로 시동 끄기 | `true` |
+| 29 | `ate_kimbap fullness= kimbap_left=` | 포만감 20에서 H로 김밥 | `50`, `0` |
+| 30 | `station_hint=` | 어선 버너 앞에 섬 | `[E] 버너 — 생선구이·라면` |
+| 31 | `cook_open=` | E | `true` |
+| 32 | `grilled hold a->b fullness x->y buffs=` | 생선구이 조리 | 어창 1 감소, 포만감 증가, `hearty` |
+| 33 | `cook_closed=` | 결과 카드 뒤 자동으로 닫힘 | `true` |
+| 34 | `deepsea trench_block= beyond_block= stations=` | 원양 어선으로 교체 | 해구 `''`, 지도 밖은 "1단계를 더", 설비 4종 |
+| 35 | `cabin_floor_y= on_floor=` | 주방 바닥에 떨어뜨림 | `1.65`, `true` |
+| 36 | `galley_hint=` | 스토브 앞 | `[E] 주방 — 매운탕 끓이기` |
+| 37 | `stew hold a->b fullness= buffs=` | 매운탕 (물고기 2마리) | 어창 2 감소, `100`, `hearty`·`warm` |
+| 38 | `bunk_hint=` / `napped rested=` | 침대 앞에서 E | 안내 문구, `true` |
 
 새 기능을 넣으면 `_selftest()`에 같은 방식(입력 주입 → 대기 → `print("SELFTEST …")`)으로 한 단계 추가하는 것이 관례다.
 

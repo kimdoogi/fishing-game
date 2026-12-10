@@ -5,11 +5,11 @@
 > 프롬프트는 `assets/ref/prompts/<id>.txt`, Tripo 원본(meshopt 압축)은 `assets/ref/tripo_raw/<id>.glb`.
 > Tripo 작업 키는 `fishing-<id>-v1`(생성), `fishing-<id>-export-v1`(내보내기).
 
-모델 82개.
+모델 83개.
 
 | 분류 | 개수 |
 |---|---|
-| [배](#배) | 2 |
+| [배](#배) | 3 |
 | [캐릭터](#캐릭터) | 2 |
 | [1인칭 손](#1인칭-손) | 2 |
 | [항구](#항구) | 8 |
@@ -23,6 +23,7 @@
 | 참조 | id | 삼각형 | 크기 | 리깅·애니 | 원본 | 코드에서 |
 |---|---|---|---|---|---|---|
 | <img src="../../assets/ref/boat.png" width="72"> | `boat` | 19,516 | 1489 KB | — | 프롬프트 · Tripo 원본 | `src/boat/boat.gd`<br>`src/ui/map_view.gd`<br>`src/ui/menu.gd` |
+| <img src="../../assets/ref/boat_deepsea.png" width="72"> | `boat_deepsea` | 14,602 | 1183 KB | — | 프롬프트 · Tripo 원본 | `src/boat/boat.gd` |
 | <img src="../../assets/ref/boat_motorboat.png" width="72"> | `boat_motorboat` | 9,154 | 726 KB | — | 프롬프트 · Tripo 원본 | `src/boat/boat.gd` |
 
 ## 캐릭터

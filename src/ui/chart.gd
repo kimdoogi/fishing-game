@@ -61,12 +61,34 @@ func open() -> void:
 	_map.boat = boat
 	_map.player = player
 	_map.game = game
-	var here: Vector3 = boat.global_position if player.aboard else player.global_position
-	_map.center = Vector2(clampf(here.x, -900.0, 900.0), clampf(here.z, -2900.0, -700.0))
+	_frame_explored()
 	_shown_zone = ""
 	_root.visible = true
 	player.input_enabled = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+## Open on what has been seen so far: the explored sea plus where we are, with a
+## margin, instead of a mostly blank sheet of parchment.
+func _frame_explored() -> void:
+	var here: Vector3 = boat.global_position if player.aboard else player.global_position
+	var lo := Vector2(here.x, here.z)
+	var hi := lo
+	for y in game.map_h:
+		var z: float = game.MAP_MIN.y + (y + 0.5) * game.CELL
+		if z > 40.0:
+			continue    # the town strip is always "seen"; it says nothing about voyages
+		for x in game.map_w:
+			if game.explored[y * game.map_w + x] != 0:
+				var cx: float = game.MAP_MIN.x + (x + 0.5) * game.CELL
+				lo = Vector2(minf(lo.x, cx), minf(lo.y, z))
+				hi = Vector2(maxf(hi.x, cx), maxf(hi.y, z))
+	lo -= Vector2(220.0, 220.0)
+	hi += Vector2(220.0, 160.0)
+	var span := (hi - lo).max(Vector2(700.0, 500.0))
+	var px: Vector2 = _map.size if _map.size.x > 10.0 else Vector2(1000.0, 680.0)
+	_map.mpp = clampf(maxf(span.x / px.x, span.y / px.y), 0.6, 9.0)
+	_map.center = (lo + hi) * 0.5
 
 
 func close() -> void:

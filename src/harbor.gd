@@ -5,6 +5,7 @@ extends Node3D
 
 const Assets := preload("res://src/assets.gd")
 const Style := preload("res://src/ui/style.gd")
+const GroundShader := preload("res://src/world/ground.gdshader")
 
 const GROUND_Y := 1.5
 
@@ -55,24 +56,42 @@ func _ready() -> void:
 	_body.name = "HarborGround"
 	add_child(_body)
 
-	var concrete := Color(0.80, 0.79, 0.74)
+	var concrete := Color(0.64, 0.62, 0.58)
 	var asphalt := Color(0.55, 0.58, 0.56)
 	var wood := Color(0.62, 0.44, 0.28)
 	var rock := Color(0.52, 0.54, 0.58)
 	var sand := Color(0.93, 0.85, 0.62)
 
 	# Quay, the town ground behind it, and the wooden pier the boat lies against.
-	_slab(Vector3(0.0, GROUND_Y - 4.0, 30.0), Vector3(150.0, 8.0, 40.0), concrete)
-	_slab(Vector3(0.0, GROUND_Y - 4.0, 180.0), Vector3(400.0, 8.0, 260.0), asphalt)
-	_slab(Vector3(5.4, GROUND_Y - 0.25, -1.0), Vector3(4.0, 0.5, 22.0), wood)
-	_slab(Vector3(0.0, GROUND_Y + 0.01, 10.6), Vector3(150.0, 0.02, 0.5), Color(0.95, 0.80, 0.20), false)
+	_slab(Vector3(0.0, GROUND_Y - 4.0, 30.0), Vector3(150.0, 8.0, 40.0), concrete,
+		true, _surface(0, concrete, concrete.darkened(0.25), 1.2))
+	_slab(Vector3(0.0, GROUND_Y - 4.0, 180.0), Vector3(400.0, 8.0, 260.0), asphalt,
+		true, _surface(2, asphalt, asphalt, 1.0))
+	_slab(Vector3(5.4, GROUND_Y - 0.25, -1.0), Vector3(4.0, 0.5, 22.0), wood,
+		true, _surface(1, wood, wood, 0.32))
+	# Granite kerb along the quay edge, the yellow safety line, and the pavement
+	# strip in front of the shops.
+	_slab(Vector3(0.0, GROUND_Y + 0.06, 10.25), Vector3(150.0, 0.12, 0.5), rock.lightened(0.25),
+		false, _surface(3, rock.lightened(0.3), rock.darkened(0.2), 0.9))
+	_slab(Vector3(0.0, GROUND_Y + 0.01, 10.9), Vector3(150.0, 0.02, 0.22), Color(0.95, 0.80, 0.20), false)
+	_slab(Vector3(0.0, GROUND_Y + 0.01, 31.5), Vector3(150.0, 0.02, 4.0), concrete,
+		false, _surface(0, Color(0.78, 0.66, 0.58), Color(0.6, 0.5, 0.44), 0.5))
+	# Rubber fenders hung off the quay wall.
+	for i in 15:
+		var x := -70.0 + i * 10.0 + 5.0
+		if absf(x - 5.4) < 3.0:
+			continue
+		_fender(Vector3(x, 0.55, 9.88))
+	# Pilings: weathered wood, dark and weedy where the water laps them.
+	var piling := _surface(2, wood.darkened(0.3), wood, 1.0)
 	for z in [-10.0, -4.0, 2.0, 8.0]:
 		for x in [3.7, 7.1]:
-			_post(Vector3(x, -1.5, z), 0.22, 6.2, wood.darkened(0.25))
+			_post(Vector3(x, -1.5, z), 0.22, 6.2, wood.darkened(0.25), piling)
 
 	# Breakwaters with the harbour mouth between them.
-	_slab(Vector3(-66.0, -1.9, -22.0), Vector3(9.0, 8.2, 70.0), rock)
-	_slab(Vector3(66.0, -1.9, -8.0), Vector3(9.0, 8.2, 40.0), rock)
+	var stone := _surface(3, rock, rock.darkened(0.35), 1.2)
+	_slab(Vector3(-66.0, -1.9, -22.0), Vector3(9.0, 8.2, 70.0), rock, true, stone)
+	_slab(Vector3(66.0, -1.9, -8.0), Vector3(9.0, 8.2, 40.0), rock, true, stone)
 	# Shallow sandy bottom so the basin reads turquoise.
 	_slab(Vector3(0.0, -6.0, -40.0), Vector3(240.0, 3.0, 110.0), sand, false)
 
@@ -130,12 +149,24 @@ func _mat(color: Color) -> StandardMaterial3D:
 	return m
 
 
-func _slab(center: Vector3, size: Vector3, color: Color, solid := true) -> void:
+## A procedural surface material (see ground.gdshader): 0 paving, 1 planks, 2 asphalt, 3 stone.
+func _surface(pattern: int, color: Color, lines: Color, tile: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = GroundShader
+	m.set_shader_parameter("pattern", pattern)
+	m.set_shader_parameter("base_color", color)
+	m.set_shader_parameter("line_color", lines)
+	m.set_shader_parameter("tile", tile)
+	m.set_shader_parameter("water_y", 0.0)
+	return m
+
+
+func _slab(center: Vector3, size: Vector3, color: Color, solid := true, material: Material = null) -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
-	mi.material_override = _mat(color)
+	mi.material_override = material if material else _mat(color)
 	mi.position = center
 	add_child(mi)
 	if solid:
@@ -151,7 +182,7 @@ func _collider(center: Vector3, size: Vector3) -> void:
 	_body.add_child(cs)
 
 
-func _post(base: Vector3, radius: float, height: float, color: Color) -> void:
+func _post(base: Vector3, radius: float, height: float, color: Color, material: Material = null) -> void:
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = radius
 	cyl.bottom_radius = radius
@@ -160,7 +191,7 @@ func _post(base: Vector3, radius: float, height: float, color: Color) -> void:
 	cyl.rings = 1
 	var mi := MeshInstance3D.new()
 	mi.mesh = cyl
-	mi.material_override = _mat(color)
+	mi.material_override = material if material else _mat(color)
 	mi.position = base + Vector3(0.0, height * 0.5, 0.0)
 	add_child(mi)
 
@@ -178,6 +209,23 @@ func _sign(text: String, pos: Vector3, color: Color) -> void:
 	l.modulate = color
 	l.position = pos
 	add_child(l)
+
+
+## A black tyre fender lying flat against the quay wall (wall faces -Z).
+func _fender(pos: Vector3) -> void:
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.22
+	torus.outer_radius = 0.42
+	torus.rings = 12
+	torus.ring_segments = 8
+	var mi := MeshInstance3D.new()
+	mi.mesh = torus
+	var m := _mat(Color(0.09, 0.09, 0.10))
+	m.roughness = 0.7
+	mi.material_override = m
+	mi.rotation_degrees.x = 90.0
+	mi.position = pos
+	add_child(mi)
 
 
 func _lamp(base: Vector3) -> void:

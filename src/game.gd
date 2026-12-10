@@ -33,6 +33,9 @@ var levels: Dictionary = {}
 var bonus_fish := ""          # today's sought-after species sells for BONUS x
 var dex: Dictionary = {}      # species id -> {"count": int, "best": float, "variants": {id: true}}
 var rewarded: Array = []      # encyclopedia milestones already paid
+var fullness := 100.0         # 0 starving .. 100 full
+var snacks: Dictionary = {"kimbap": 1, "cup_noodle": 0}
+var buffs: Dictionary = {}    # buff id -> seconds left
 
 ## Sea chart: which 50 m cells have been seen, and the dotted trail behind the boat.
 const MAP_MIN := Vector2(-1750.0, -4250.0)
@@ -136,15 +139,172 @@ func stamina_max() -> float:
 ## "" when the current boat may enter the zone, else why not.
 func zone_block(zone: String) -> String:
 	var need: Array = Data.ZONE_NEEDS.get(zone, [1, 0])
+	if boat_tier() == 0:
+		# On foot: the harbour is home, everywhere else needs the first boat.
+		if zone == "harbor":
+			return ""
+		return "배가 없다 — 낚시점에서 나룻배부터 사자"
 	if boat_tier() < need[0]:
 		var who := ""
 		for id in Data.BOAT_ORDER:
 			if Data.BOATS[id]["tier"] == need[0]:
 				who = Data.BOATS[id]["name"]
 		return "이 배로는 %s에 못 간다 — %s 이상 필요" % [Data.ZONES[zone]["name"], who]
-	if level("hull") < need[1]:
+	if hull_level() < need[1]:
+		var armor: int = Data.BOATS[boat]["armor"]
+		if armor > 0:
+			return "%s에 들어가려면 선체 보강 %d단계를 더 사야 한다 (이 배는 %d단계 내장)" % [
+				Data.ZONES[zone]["name"], need[1] - armor, armor]
 		return "%s에 들어가려면 선체 보강 %d단계가 필요하다" % [Data.ZONES[zone]["name"], need[1]]
 	return ""
+
+
+## Hull reinforcement that counts for zones: what was bought plus what the boat has built in.
+func hull_level() -> int:
+	return level("hull") + (Data.BOATS[boat]["armor"] if boat != "" else 0)
+
+
+## Galley gear on the current boat.
+func has_kit(kind: String) -> bool:
+	return boat != "" and Data.BOATS[boat]["kit"].has(kind)
+
+
+# --- Hunger ------------------------------------------------------------------
+
+## 0 fine, 1 peckish (<30), 2 hungry (<10), 3 drained (0).
+func hunger_stage() -> int:
+	if fullness <= 0.0:
+		return 3
+	if fullness < 10.0:
+		return 2
+	if fullness < 30.0:
+		return 1
+	return 0
+
+
+const HUNGER_NAMES: Array = ["", "출출하다", "배고프다", "기운이 없다"]
+
+
+## Burn `dt` seconds of hunger at activity multiplier `mul`; cold zones add ×1.4
+## unless warmed. Also counts buffs down.
+func tick_hunger(dt: float, mul: float, cold: bool) -> void:
+	if cold and not buffs.has("warm"):
+		mul *= 1.4
+	if buffs.has("hearty"):
+		mul *= 0.6
+	var before := hunger_stage()
+	fullness = maxf(0.0, fullness - Data.FULL_DRAIN * mul * dt / 60.0)
+	var ended := false
+	for b in buffs.keys():
+		buffs[b] -= dt
+		if buffs[b] <= 0.0:
+			buffs.erase(b)
+			ended = true
+	if ended or hunger_stage() != before:
+		changed.emit()
+
+
+func reel_mul() -> float:
+	var k: float = [1.0, 0.9, 0.75, 0.75][hunger_stage()]
+	return k * (1.1 if buffs.has("fresh") else 1.0)
+
+
+func walk_mul() -> float:
+	return 0.8 if hunger_stage() >= 2 else 1.0
+
+
+func can_run() -> bool:
+	return hunger_stage() < 3
+
+
+func cast_cap() -> float:
+	return 0.7 if hunger_stage() >= 3 else 1.0
+
+
+func recover_mul() -> float:
+	var k := 0.5 if hunger_stage() >= 1 else 1.0
+	return k * (1.5 if buffs.has("rested") else 1.0)
+
+
+func add_buff(id: String, secs: float) -> void:
+	buffs[id] = maxf(buffs.get(id, 0.0), secs)
+
+
+func buy_snack(id: String) -> bool:
+	var sn: Dictionary = Data.SNACKS[id]
+	if money < sn["price"] or snacks.get(id, 0) >= sn["max"]:
+		return false
+	money -= sn["price"]
+	snacks[id] = snacks.get(id, 0) + 1
+	changed.emit()
+	return true
+
+
+## How full a dish made from these hold items would make you.
+func food_value(food_id: String, items: Array) -> float:
+	var f: Dictionary = Data.FOODS[food_id]
+	var full: Array = f["full"]
+	var cm := 0.0
+	for it in items:
+		cm += it["cm"]
+	return minf(full[2], full[0] + full[1] * cm)
+
+
+## Can `food_id` be made at `station` right now? "" if yes, else why not.
+func cook_block(food_id: String, station: String) -> String:
+	var f: Dictionary = Data.FOODS[food_id]
+	if not Data.STATION_CAN.get(station, []).has(f["station"]):
+		return "%s이(가) 필요하다" % Data.STATION_NAMES.get(f["station"], f["station"])
+	if f.has("snack") and snacks.get(f["snack"], 0) <= 0:
+		return "%s이(가) 없다 — 수산시장 매점에서 사 오자" % Data.SNACKS[f["snack"]]["name"]
+	if edible().size() < f["fish"]:
+		return "물고기가 %d마리 필요하다" % f["fish"]
+	return ""
+
+
+## Hold items that can be eaten (not junk), cheapest first.
+func edible() -> Array:
+	var out: Array = []
+	for it in hold:
+		if not String(it.get("id", "")).begins_with("junk_"):
+			out.append(it)
+	out.sort_custom(func(a, b): return sale_price(a) < sale_price(b))
+	return out
+
+
+## Eat: uses the snack or the given hold items. Returns {"name", "gain", "buffs": [ids]}.
+func eat(food_id: String, items: Array = []) -> Dictionary:
+	var f: Dictionary = Data.FOODS[food_id]
+	if f.has("snack"):
+		snacks[f["snack"]] = snacks.get(f["snack"], 0) - 1
+	for it in items:
+		hold.erase(it)
+	var gain := minf(food_value(food_id, items), 100.0 - fullness)
+	fullness = minf(100.0, fullness + food_value(food_id, items))
+	var got: Array = []
+	for b in f["buffs"]:
+		add_buff(b[0], b[1])
+		got.append(b[0])
+	# A fine fish eaten raw is a treat.
+	if food_id == "sashimi" and items.size() > 0:
+		var fish := Data.fish_by_id(items[0]["id"])
+		if not fish.is_empty() and Data.stars(fish) >= 3:
+			add_buff("fresh", 180.0)
+			got.append("fresh")
+	var name: String = f["name"]
+	if food_id == "sashimi" and items.size() == 1:
+		name = "%s회" % items[0]["name"]
+	elif food_id == "grilled" and items.size() == 1:
+		name = "%s 구이" % items[0]["name"]
+	changed.emit()
+	return {"name": name, "gain": gain, "buffs": got, "icon": f["icon"]}
+
+
+## A nap in the bunk.
+func nap() -> void:
+	stamina = stamina_max()
+	add_buff("rested", 300.0)
+	changed.emit()
 
 
 func can_buy_boat(id: String) -> bool:

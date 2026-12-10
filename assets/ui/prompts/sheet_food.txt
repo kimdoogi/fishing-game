@@ -1,0 +1,10 @@
+Generate ONE image using your built-in image generation tool. Do not write code or scripts to draw it and do not call any external API. After it is generated, save the PNG to assets/ui/raw/sheet_food.png inside the current working directory, then reply with only the saved path. Square image.
+
+Image brief:
+A game UI sprite sheet: 16 small chunky game icons arranged in a strict 4 by 4 grid of equal square cells. Each icon is centred in its cell with wide empty margins and never touches the cell edges or other icons. The whole background is ONE flat solid pure magenta colour (#FF00FF) everywhere, with no gradient, no grid lines, no borders between cells, no shadows on the background.
+Style for every icon: polished casual mobile-game icon, thick dark navy outline, bright saturated flat colours with one soft highlight, slight 3D toy look, consistent size and outline weight.
+Row 1, left to right: a plate of Korean gimbap slices; a cup of instant noodles with steam; a plate of raw fish sashimi slices (pink and white) on a wooden board with a green leaf; a whole grilled fish on an oval plate.
+Row 2: a red spicy fish stew (maeuntang) in a black pot with steam; a wooden cutting board with a kitchen knife; a portable camping gas burner with a blue flame; a small ship galley stove with a pot.
+Row 3: an empty white plate with a fork and spoon; a bowl of white rice; a steaming mug; a wooden bunk bed.
+Row 4: a red chili pepper; a flexed strong arm; a round belly with a growl swirl; a big fishing ship.
+Constraints: no text, no letters, no numbers, no watermark.

@@ -96,3 +96,9 @@ codex exec -i "C:/fishing/assets/ref/fish_red_seabream.png" --skip-git-repo-chec
 - `fish_moon_jelly`: 기획의 옅은 노랑보다 진한 노랑으로 나왔다.
 - `boat_motorboat`: 깃발이 태극기로 생성됐다. 조타실 내부는 걸어 들어갈 수 없는 통짜 모양.
 - 전체 목록과 삼각형 수는 [docs/assets/catalog.md](../assets/catalog.md).
+
+## 8. 배치 6 메모 (원양 어선 선체 + 음식 아이콘)
+
+- Tripo 2건(생성 `fishing-boat_deepsea-v1`, 내보내기 `fishing-boat_deepsea-export-v1`). 누적 172건.
+- `boat_deepsea`는 **선체만** 만들었다(프롬프트에 "NO wheelhouse, NO cabin…"). 선실은 `src/boat/deckhouse.gd`가 짓는다. 뱃머리 +Z, 회전 180°, 24 m로 맞추면 갑판이 용골에서 4.1 m, 뱃전 벽 0.9 m. 고물에 모델이 만든 낮은 판(0.3 m)이 있다.
+- 음식 아이콘 시트 `assets/ui/raw/sheet_food.png` → `tools/slice_icons.py`의 `sheet_food.png` 항목 16개(kimbap, cup_noodle, sashimi, grilled_fish, stew, cutting_board, burner, galley, hunger, rice, mug, bunk, chili, strong, growl, big_ship).

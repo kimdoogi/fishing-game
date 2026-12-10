@@ -263,14 +263,55 @@ const FISH: Array = [
 
 ## Boats the crew can own. One at a time; buying a new one replaces the old.
 ## fuel and stamina are minutes; tier gates the zones (ZONE_NEEDS).
-const BOAT_ORDER: Array = ["rowboat", "motorboat", "trawler"]
+## "kit" lists the galley gear on board (see FOODS "station"); "armor" is built-in
+## hull reinforcement that counts toward ZONE_NEEDS.
+const BOAT_ORDER: Array = ["rowboat", "motorboat", "trawler", "deepsea"]
 const BOATS: Dictionary = {
 	"rowboat": {"name": "나룻배", "price": 800, "tier": 1, "hold": 8, "speed": 3.0, "fuel": 0.0, "stamina": 4.0,
-		"icon": "anchor", "desc": "노를 저어 앞바다까지. 노 젓는 체력이 다하면 표류한다."},
+		"icon": "anchor", "kit": [], "armor": 0, "desc": "노를 저어 앞바다까지. 노 젓는 체력이 다하면 표류한다."},
 	"motorboat": {"name": "통통배", "price": 5000, "tier": 2, "hold": 14, "speed": 6.5, "fuel": 8.0, "stamina": 0.0,
-		"icon": "engine", "desc": "작은 엔진 배. 등대섬과 산호 여울까지 간다. 연료 8분."},
+		"icon": "engine", "kit": ["board"], "armor": 0,
+		"desc": "작은 엔진 배. 등대섬과 산호 여울까지. 연료 8분. 갑판에 도마가 있어 회를 떠 먹는다."},
 	"trawler": {"name": "연안 어선", "price": 20000, "tier": 3, "hold": 24, "speed": 9.0, "fuel": 12.0, "stamina": 0.0,
-		"icon": "helm", "desc": "넓은 갑판의 진짜 어선. 먼바다와 폭풍 해협까지. 연료 12분."},
+		"icon": "helm", "kit": ["board", "burner"], "armor": 0,
+		"desc": "넓은 갑판의 진짜 어선. 먼바다와 폭풍 해협까지. 연료 12분. 버너로 생선을 굽고, 밤엔 집어등이 켜진다."},
+	"deepsea": {"name": "원양 어선", "price": 90000, "tier": 4, "hold": 36, "speed": 11.0, "fuel": 20.0, "stamina": 0.0,
+		"icon": "big_ship", "kit": ["board", "burner", "galley", "bunk"], "armor": 2,
+		"desc": "들어갈 수 있는 선실이 있는 큰 배. 조타실·주방·침실. 선체 보강 2단계 내장 — 유빙과 심연까지 바로 간다. 연료 20분."},
+}
+
+## Hunger. Fullness runs 0-100 and drains FULL_DRAIN per minute (x the activity).
+const FULL_DRAIN := 6.0
+## Snacks bought at the market and carried in the bag.
+const SNACKS: Dictionary = {
+	"kimbap": {"name": "김밥", "price": 300, "max": 3, "icon": "kimbap"},
+	"cup_noodle": {"name": "컵라면", "price": 500, "max": 3, "icon": "cup_noodle"},
+}
+## What can be made, where. "fish" = fish used from the hold; "full" = [base, per cm, cap];
+## "buffs" = [[id, seconds]]. Stations: hand (anywhere), board, burner, galley.
+const FOODS: Dictionary = {
+	"kimbap": {"name": "김밥", "station": "hand", "fish": 0, "snack": "kimbap", "full": [30.0, 0.0, 30.0],
+		"secs": 0.0, "buffs": [], "icon": "kimbap"},
+	"cup_noodle": {"name": "컵라면", "station": "burner", "fish": 0, "snack": "cup_noodle", "full": [45.0, 0.0, 45.0],
+		"secs": 3.0, "buffs": [["warm", 300.0]], "icon": "cup_noodle"},
+	"sashimi": {"name": "회", "station": "board", "fish": 1, "full": [10.0, 0.5, 50.0],
+		"secs": 2.0, "buffs": [], "icon": "sashimi"},
+	"grilled": {"name": "생선구이", "station": "burner", "fish": 1, "full": [20.0, 0.7, 70.0],
+		"secs": 4.0, "buffs": [["hearty", 300.0]], "icon": "grilled_fish"},
+	"stew": {"name": "매운탕", "station": "galley", "fish": 2, "full": [100.0, 0.0, 100.0],
+		"secs": 6.0, "buffs": [["hearty", 480.0], ["warm", 480.0]], "icon": "stew"},
+}
+const FOOD_ORDER: Array = ["kimbap", "cup_noodle", "sashimi", "grilled", "stew"]
+## Which stations can also do a lower station's dishes (the galley has a board and a fire).
+const STATION_CAN: Dictionary = {
+	"hand": ["hand"], "board": ["board"], "burner": ["burner", "board"], "galley": ["galley", "burner", "board"],
+}
+const STATION_NAMES: Dictionary = {"board": "도마", "burner": "버너", "galley": "주방", "bunk": "침대"}
+const BUFFS: Dictionary = {
+	"fresh": {"name": "신선함", "desc": "릴 감기 +10%", "icon": "sashimi"},
+	"hearty": {"name": "든든함", "desc": "배고픔이 천천히", "icon": "strong"},
+	"warm": {"name": "뜨끈함", "desc": "추위에 배가 덜 고프다", "icon": "chili"},
+	"rested": {"name": "개운함", "desc": "체력 회복 ×1.5", "icon": "bunk"},
 }
 const DOCK_HOLD := 5          # the cooler you fish into from the pier
 const FUEL_PRICE := 30        # per minute of fuel

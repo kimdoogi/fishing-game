@@ -11,6 +11,9 @@ extends Node3D
 ## hard the boat pitches, and it is trivial to sync over the network later.
 
 const Assets := preload("res://src/assets.gd")
+const LampShader := preload("res://src/boat/boat_lamps.gdshader")
+const Stations := preload("res://src/world/stations.gd")
+const DeckhouseScript := preload("res://src/boat/deckhouse.gd")
 const Data := preload("res://src/data.gd")
 
 signal bumped(strength: float)
@@ -59,9 +62,11 @@ const HULLS: Dictionary = {
 		"helm": Vector3(0.0, 0.55, 0.75), "spawn": Vector3(0.5, 0.6, -1.2), "gangway": Vector3(0.9, 0.6, -0.5),
 		"tank": Vector3(-0.55, 0.55, -1.6), "tank_size": Vector3(0.9, 0.5, 0.7), "smoke": Vector3(0.0, 0.9, 3.35),
 		"props": [],
+		# [kind, floor position, turn in degrees (front toward the cook)]
+		"stations": [["board", Vector3(0.78, 0.55, -2.45), 90.0]],
 	},
 	"trawler": {
-		"model": "boat", "turn": 180.0, "length": 14.0, "half_beam": 2.6, "draft": 0.75, "deck": 1.0,
+		"lamps": true, "model": "boat", "turn": 180.0, "length": 14.0, "half_beam": 2.6, "draft": 0.75, "deck": 1.0,
 		"rowing": false, "eye_drop": 0.0, "wave_k": 1.0, "moor_x": 0.0,
 		"colliders": [
 			[Vector3(0.0, 0.75, 0.3), Vector3(4.9, 0.5, 13.2), 0.0],
@@ -80,6 +85,36 @@ const HULLS: Dictionary = {
 			["bucket", 0.4, 0.0, Vector3(-1.9, 1.0, -0.4)],
 			["seagull", 0.42, 200.0, Vector3(-2.3, 2.62, -3.0)],
 		],
+		"stations": [["board", Vector3(1.78, 1.0, -2.7), 90.0], ["burner", Vector3(1.85, 1.0, -1.4), 90.0]],
+	},
+	"deepsea": {
+		# Measured from the model (24 m): deck sags from ~1.8 m at bow and stern to 1.5 m
+		# amidships, bulwark 0.9 m high, 7.2 m between the bulwarks. The walk-in
+		# deckhouse is built in code (deckhouse.gd) on the flat middle of the deck.
+		"model": "boat_deepsea", "turn": 180.0, "length": 24.0, "half_beam": 3.85, "draft": 2.6, "deck": 1.5,
+		"rowing": false, "eye_drop": 0.0, "wave_k": 0.6, "moor_x": -1.4, "moor_z": -2.5, "deckhouse": true, "helm_reach": 0.9,
+		# [centre, size, tilt about X (deg, + raises the bow end), turn about Y (deg)]
+		"colliders": [
+			[Vector3(0.0, 1.25, 2.4), Vector3(7.2, 0.5, 9.6), 0.0],
+			[Vector3(0.0, 1.325, -4.5), Vector3(7.0, 0.5, 4.3), 2.0],
+			[Vector3(0.0, 1.51, -8.35), Vector3(6.0, 0.5, 4.0), 2.3],
+			[Vector3(0.0, 1.415, 9.4), Vector3(7.0, 0.5, 4.4), -3.5],
+			[Vector3(0.1, 1.64, 9.88), Vector3(5.0, 0.5, 3.24), 0.0],
+			[Vector3(-3.72, 2.2, 3.05), Vector3(0.28, 1.8, 17.1), 0.0],
+			[Vector3(3.72, 2.2, 3.05), Vector3(0.28, 1.8, 17.1), 0.0],
+			[Vector3(2.55, 2.4, -7.95), Vector3(0.28, 1.8, 5.3), 0.0, 21.2],
+			[Vector3(-2.55, 2.4, -7.95), Vector3(0.28, 1.8, 5.3), 0.0, -21.2],
+			[Vector3(0.0, 2.5, -10.5), Vector3(3.6, 1.8, 0.28), 0.0],
+			[Vector3(0.0, 2.3, 11.75), Vector3(7.6, 1.8, 0.28), 0.0],
+		],
+		"helm": Vector3(0.0, 1.5, 1.55), "spawn": Vector3(0.6, 1.55, -3.2), "gangway": Vector3(2.9, 1.55, -1.2),
+		"tank": Vector3(-2.3, 1.5, -3.6), "tank_size": Vector3(1.6, 0.9, 1.1), "smoke": Vector3(1.4, 5.95, 6.1),
+		"props": [
+			["ajeossi_yellow", 1.6, 300.0, Vector3(-1.2, 1.55, -6.2)],
+			["bucket", 0.4, 0.0, Vector3(-3.0, 1.55, -5.0)],
+			["seagull", 0.42, 160.0, Vector3(-1.6, 4.11, 2.0)],
+		],
+		"stations": [["board", Vector3(3.05, 1.55, -5.0), 90.0], ["burner", Vector3(3.1, 1.55, -3.6), 90.0]],
 	},
 }
 
@@ -107,6 +142,10 @@ var helm_local := Vector3.ZERO
 var spawn_local := Vector3.ZERO
 var gangway_local := Vector3.ZERO
 var tank_local := Vector3.ZERO
+## Galley gear on this hull: [{"kind", "local" (where the cook stands)}].
+var stations: Array = []
+## How close to the wheel you must be to take it (smaller where a wall is close by).
+var helm_reach := 1.6
 
 ## Tied up at the pier: the hull holds its berth but still rides the swell.
 var moored := true
@@ -115,6 +154,9 @@ var mooring_yaw := 0.0
 
 var ghost: StaticBody3D
 var visual: Node3D
+var lamp_glow := 0.6
+var _lamp_mats: Array[ShaderMaterial] = []
+var _lamp_light: OmniLight3D
 
 var _solids: Array = []
 var _bump_cool := 0.0
@@ -152,10 +194,75 @@ func has_boat() -> bool:
 
 
 ## Swap to another boat (or none). The new one waits at the berth.
+## Make the trawler's squid-lamp bulbs glow (boat_lamps.gdshader).
+func _light_lamps(model: Node3D) -> void:
+	var hull: Dictionary = HULLS[hull_id]
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (mi as MeshInstance3D).mesh
+		if mesh == null or mesh.get_surface_count() == 0:
+			continue
+		var src := mesh.surface_get_material(0) as BaseMaterial3D
+		if src == null or src.albedo_texture == null:
+			continue
+		var box := mesh.get_aabb()
+		var m := ShaderMaterial.new()
+		m.shader = LampShader
+		m.set_shader_parameter("albedo_tex", src.albedo_texture)
+		m.set_shader_parameter("lamp_y", box.position.y + box.size.y * 0.55)
+		m.set_shader_parameter("glow", lamp_glow)
+		(mi as MeshInstance3D).material_override = m
+		_lamp_mats.append(m)
+	# A warm light under the lamp string so the deck is lit in dark zones.
+	_add_deck_light(Vector3(0.0, hull["deck"] + 3.2, 0.0), 13.0)
+
+
+## A warm work light over the deck that comes on as the sky darkens (set_lamp_glow).
+func _add_deck_light(pos: Vector3, reach: float) -> void:
+	_lamp_light = OmniLight3D.new()
+	_lamp_light.light_color = Color(1.0, 0.86, 0.62)
+	_lamp_light.omni_range = reach
+	_lamp_light.omni_attenuation = 1.2
+	_lamp_light.shadow_enabled = false
+	_lamp_light.position = pos
+	visual.add_child(_lamp_light)
+	set_lamp_glow(lamp_glow)
+
+
+## Build a piece of galley gear on deck, give it a collider in the ghost deck and
+## remember where the cook stands (half a metre in front of it).
+func _add_station(kind: String, pos: Vector3, turn: float) -> void:
+	var node := Stations.build(kind)
+	node.position = pos
+	node.rotation_degrees.y = turn
+	visual.add_child(node)
+	var basis := Basis(Vector3.UP, deg_to_rad(turn))
+	var size: Vector3 = {"board": Vector3(0.8, 0.9, 0.5), "burner": Vector3(0.6, 0.8, 0.45),
+		"galley": Vector3(1.0, 0.9, 0.6), "bunk": Vector3(2.0, 1.75, 0.9)}.get(kind, Vector3(0.6, 0.8, 0.6))
+	var shape := BoxShape3D.new()
+	shape.size = size
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	cs.position = pos + Vector3(0.0, size.y * 0.5, 0.0)
+	cs.basis = basis
+	ghost.add_child(cs)
+	stations.append({"kind": kind, "local": pos + basis * Vector3(0.0, 0.0, -(size.z * 0.5 + 0.35))})
+
+
+## Brighter lamps where the sky is dark (set by Main from the zone look).
+func set_lamp_glow(v: float) -> void:
+	lamp_glow = v
+	for m in _lamp_mats:
+		m.set_shader_parameter("glow", v)
+	if is_instance_valid(_lamp_light):
+		_lamp_light.light_energy = maxf(0.0, v - 0.4) * 1.1
+		_lamp_light.visible = _lamp_light.light_energy > 0.05
+
+
 func set_hull(id: String) -> void:
 	hull_id = id
 	for c in ghost.get_children():
 		c.queue_free()
+	_lamp_mats.clear()
 	for c in visual.get_children():
 		c.queue_free()
 	engine = EngineState.OFF
@@ -178,20 +285,34 @@ func set_hull(id: String) -> void:
 	spawn_local = hull["spawn"]
 	gangway_local = hull["gangway"]
 	tank_local = hull["tank"]
+	helm_reach = hull.get("helm_reach", 1.6)
 	for c in hull["colliders"]:
 		var shape := BoxShape3D.new()
 		shape.size = c[1]
 		var cs := CollisionShape3D.new()
 		cs.shape = shape
 		cs.position = c[0]
-		cs.rotation_degrees.x = c[2]
+		cs.rotation_degrees = Vector3(c[2], c[3] if c.size() > 3 else 0.0, 0.0)
 		ghost.add_child(cs)
 	var model := Assets.load_fitted(hull["model"], length, hull["turn"])
 	if model:
 		model.position.y = -hull["draft"]
 		visual.add_child(model)
+		if hull.get("lamps", false):
+			_light_lamps(model)
 	else:
 		_build_placeholder()
+	stations.clear()
+	for st in hull.get("stations", []):
+		_add_station(st[0], st[1], st[2])
+	if hull.get("deckhouse", false):
+		var house := DeckhouseScript.new()
+		var built: Dictionary = house.build(visual, ghost, hull["deck"])
+		helm_local = built["helm"]
+		# Work lights on the mast over the fore deck.
+		_add_deck_light(Vector3(0.0, hull["deck"] + 5.0, -2.5), 18.0)
+		for st in built["stations"]:
+			_add_station(st[0], st[1], st[2])
 	for p in hull["props"]:
 		if p[1] <= 0.0:
 			continue
@@ -204,7 +325,7 @@ func set_hull(id: String) -> void:
 				ap.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
 				ap.play("idle")
 	_smoke.position = hull["smoke"]
-	mooring_pos = Vector3(hull["moor_x"], 0.0, 0.0)
+	mooring_pos = Vector3(hull["moor_x"], 0.0, hull.get("moor_z", 0.0))
 	mooring_yaw = 0.0
 	yaw = 0.0
 	global_position = mooring_pos
@@ -411,7 +532,7 @@ func _process(dt: float) -> void:
 				if game.stamina <= 0.0:
 					ran_dry.emit("stamina")
 			elif absf(row) <= 0.05:
-				game.stamina = minf(game.stamina_max(), game.stamina + 0.5 * dt / 60.0)
+				game.stamina = minf(game.stamina_max(), game.stamina + 0.5 * game.recover_mul() * dt / 60.0)
 
 	if moored and ((running() and gear != 0) or (rowing and absf(row) > 0.05)):
 		moored = false

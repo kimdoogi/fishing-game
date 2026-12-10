@@ -25,6 +25,13 @@ var message_text := ""
 var peek_open := false
 
 var _money: Label
+var _full_label: Label
+var _full_bar: ProgressBar
+var _full_fill: StyleBoxFlat
+var _snack_label: Label
+var _buff_row: HBoxContainer
+var _buff_key := "~"
+var _vignette: ColorRect
 var _hold: Label
 var _prompt: HBoxContainer
 var _prompt_text := "~"
@@ -88,6 +95,50 @@ func _build_wallet() -> void:
 	row.add_child(Style.icon_rect("cooler", 40.0))
 	_hold = Style.hud_label("0/8", 26, Color.WHITE, 900)
 	row.add_child(_hold)
+	var gap2 := Control.new()
+	gap2.custom_minimum_size = Vector2(14.0, 0.0)
+	row.add_child(gap2)
+	# Fullness: a rice bowl and a bar that turns red as hunger sets in.
+	row.add_child(Style.icon_rect("rice", 38.0))
+	var fcol := VBoxContainer.new()
+	fcol.add_theme_constant_override("separation", 0)
+	fcol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(fcol)
+	_full_label = Style.hud_label("포만감", 14, Color(1, 1, 1, 0.85), 800)
+	fcol.add_child(_full_label)
+	_full_bar = ProgressBar.new()
+	_full_bar.show_percentage = false
+	_full_bar.custom_minimum_size = Vector2(110.0, 12.0)
+	_full_bar.add_theme_stylebox_override("background", Style.box(Color(1, 1, 1, 0.18), Color.TRANSPARENT, 0, 6, 0.0))
+	_full_fill = Style.box(Style.GOLD, Color.TRANSPARENT, 0, 6, 0.0)
+	_full_bar.add_theme_stylebox_override("fill", _full_fill)
+	fcol.add_child(_full_bar)
+	row.add_child(Style.icon_rect("kimbap", 34.0))
+	_snack_label = Style.hud_label("1", 22, Color.WHITE, 900)
+	row.add_child(_snack_label)
+	# Active buffs under the wallet.
+	_buff_row = HBoxContainer.new()
+	_buff_row.position = Vector2(24.0, 84.0)
+	_buff_row.add_theme_constant_override("separation", 6)
+	_buff_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_buff_row)
+	# Hunger vignette.
+	_vignette = ColorRect.new()
+	_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vm := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = """shader_type canvas_item;
+uniform float strength = 0.0;
+void fragment() {
+	vec2 d = UV - vec2(0.5);
+	float v = smoothstep(0.22, 0.72, length(d * vec2(1.0, 0.8)));
+	COLOR = vec4(0.12, 0.02, 0.0, v * strength);
+}"""
+	vm.shader = sh
+	_vignette.material = vm
+	add_child(_vignette)
+	move_child(_vignette, 0)
 
 
 func _build_minimap() -> void:
@@ -337,9 +388,50 @@ func _zone_banner(zone: String) -> void:
 	_banner_t = 4.0
 
 
+## Close the eyes for a moment (bunk nap): fade to black and back.
+func flash_black() -> void:
+	var r := ColorRect.new()
+	r.color = Color(0, 0, 0, 0)
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(r)
+	var tw := create_tween()
+	tw.tween_property(r, "color:a", 1.0, 0.5)
+	tw.tween_interval(0.6)
+	tw.tween_property(r, "color:a", 0.0, 0.8)
+	tw.tween_callback(r.queue_free)
+
+
+func _update_hunger() -> void:
+	var stage: int = game.hunger_stage()
+	_full_bar.value = game.fullness
+	_full_fill.bg_color = Style.GOLD if stage == 0 else (Color("#ff9a3c") if stage == 1 else RED)
+	_full_label.text = "포만감 %d" % int(round(game.fullness)) if stage == 0 else game.HUNGER_NAMES[stage]
+	_full_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.85) if stage == 0 else Color("#ffb08a"))
+	_snack_label.text = str(game.snacks.get("kimbap", 0))
+	var want: float = [0.0, 0.0, 0.75, 0.95][stage]
+	var pulse := 0.85 + 0.15 * sin(_t * 2.4)
+	(_vignette.material as ShaderMaterial).set_shader_parameter("strength", want * pulse)
+	var key := ",".join(game.buffs.keys())
+	if key != _buff_key:
+		_buff_key = key
+		for c in _buff_row.get_children():
+			c.queue_free()
+		for b in game.buffs.keys():
+			var chip := PanelContainer.new()
+			chip.add_theme_stylebox_override("panel", Style.glass(6.0))
+			var h := HBoxContainer.new()
+			h.add_theme_constant_override("separation", 4)
+			h.add_child(Style.icon_rect(Data.BUFFS[b]["icon"], 24.0))
+			h.add_child(Style.hud_label(Data.BUFFS[b]["name"], 16, Style.MINT, 900))
+			chip.add_child(h)
+			_buff_row.add_child(chip)
+
+
 func _process(dt: float) -> void:
 	_t += dt
 	_money.text = _commas(game.money)
+	_update_hunger()
 	_hold.text = "%d/%d" % [game.hold.size(), game.hold_capacity()]
 	_hold.add_theme_color_override("font_color", RED if game.hold.size() >= game.hold_capacity() else Color.WHITE)
 	if hint_text != _prompt_text:

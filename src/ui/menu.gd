@@ -116,6 +116,44 @@ func _build_market() -> void:
 	sell.add_theme_stylebox_override("pressed", Style.button_box(Style.GOLD_DARK, Style.GOLD_DARK.darkened(0.3), true))
 	sell.pressed.connect(_sell)
 	_box.add_child(sell)
+	_box.add_child(_snack_bar())
+
+
+## The market's snack stall: food to carry out to sea (H to eat).
+func _snack_bar() -> Control:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", Style.box(Color("#fff3d6"), Color(Style.INK, 0.18), 2, 14, 10.0))
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	panel.add_child(col)
+	var title := HBoxContainer.new()
+	title.add_theme_constant_override("separation", 8)
+	title.add_child(Style.label("매점", 22, Style.INK, 900))
+	title.add_child(Style.label("바다에서 배고프면 꺼내 먹자 — [H] 김밥, 컵라면은 버너·주방에서", 16, Style.INK_SOFT, 600))
+	col.add_child(title)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	col.add_child(row)
+	for id in ["kimbap", "cup_noodle"]:
+		var sn: Dictionary = Data.SNACKS[id]
+		var have: int = game.snacks.get(id, 0)
+		var cell := HBoxContainer.new()
+		cell.add_theme_constant_override("separation", 8)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.add_child(Style.icon_rect(sn["icon"], 44.0))
+		cell.add_child(Style.label("%s  %d/%d" % [sn["name"], have, sn["max"]], 20, Style.INK, 800))
+		var b := Button.new()
+		b.text = "%s원" % _commas(sn["price"])
+		b.custom_minimum_size = Vector2(96.0, 40.0)
+		b.disabled = have >= sn["max"] or game.money < sn["price"]
+		b.add_theme_stylebox_override("normal", Style.button_box(Style.MINT, Style.MINT.darkened(0.35)))
+		b.add_theme_stylebox_override("hover", Style.button_box(Style.MINT.lightened(0.15), Style.MINT.darkened(0.35)))
+		b.pressed.connect(func() -> void:
+			game.buy_snack(id)
+			_rebuild())
+		cell.add_child(b)
+		row.add_child(cell)
+	return panel
 
 
 func _fish_row(item: Dictionary) -> Control:
@@ -200,7 +238,12 @@ func _build_boats() -> void:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 14)
 		card.add_child(h)
-		h.add_child(Style.icon_rect("boat", 72.0))
+		var pic := TextureRect.new()
+		pic.texture = thumbs.boat_texture(id) if thumbs else Style.icon("boat")
+		pic.custom_minimum_size = Vector2(170.0, 104.0)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		h.add_child(pic)
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 2)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL

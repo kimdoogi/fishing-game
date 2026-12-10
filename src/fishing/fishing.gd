@@ -493,7 +493,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _launch_velocity() -> Vector3:
 	var aim: Vector3 = -player.cam.global_transform.basis.z
-	return (aim + Vector3.UP * 0.35).normalized() * (8.0 + 16.0 * charge) * (1.0 + 0.12 * _lv("reel"))
+	return (aim + Vector3.UP * 0.35).normalized() * (8.0 + 16.0 * charge * game.cast_cap()) * (1.0 + 0.12 * _lv("reel"))
 
 
 ## One fixed step of the float in flight. Returns [pos, vel, hit] with hit
@@ -761,7 +761,7 @@ func _fight(dt: float, reel: bool, tip: Vector3) -> void:
 	target *= line_k
 	tension = move_toward(tension, target, dt * (1.4 if target > tension else 1.0))
 
-	var reel_speed := 2.6 * (1.0 + 0.25 * _lv("rod")) * (2.0 if tired else 1.0)
+	var reel_speed: float = 2.6 * (1.0 + 0.25 * _lv("rod")) * (2.0 if tired else 1.0) * game.reel_mul()
 	var drift := pull * 2.8 * (1.0 - 0.6 * maxf(counter, 0.0))
 	dist += (drift - (reel_speed if reel else 0.0)) * dt
 

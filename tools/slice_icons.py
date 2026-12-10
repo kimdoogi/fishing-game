@@ -14,6 +14,8 @@ SHEETS = {
                       "fish_school"],
     "sheet_ui.png": ["coin", "cooler", "rod", "reel", "line", "bait", "engine", "hold", "compass", "map", "dex",
                      "helm", "star", "alert", "shark", "anchor"],
+    "sheet_food.png": ["kimbap", "cup_noodle", "sashimi", "grilled_fish", "stew", "cutting_board", "burner", "galley",
+                       "hunger", "rice", "mug", "bunk", "chili", "strong", "growl", "big_ship"],
 }
 
 

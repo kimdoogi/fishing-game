@@ -17,7 +17,6 @@ const JUMP_SPEED := 4.2
 const GRAVITY := 13.0
 const MOUSE_SENS := 0.0022
 const SWAY := 0.75        # how much of the boat's tilt the view inherits (1 = all)
-const HELM_REACH := 1.6
 const BOARD_REACH := 4.6
 const WORLD_LAYER := 1
 
@@ -38,6 +37,11 @@ var _shake := 0.0
 ## Looking into a live-well: the camera leans over the tank until E/Esc.
 var peek_tank: Node3D
 var find_tank: Callable          # -> the live-well within reach, or null
+var find_station: Callable       # -> {"kind", "dist"} of the galley gear within reach, or {}
+var game: Node
+
+signal station_used(kind: String)
+signal boarded
 var _peek_w := 0.0
 
 var _prev_pos := Vector3.ZERO
@@ -131,7 +135,7 @@ func local_position() -> Vector3:
 
 
 func near_helm() -> bool:
-	return aboard and not at_helm and local_position().distance_to(boat.helm_local) < HELM_REACH
+	return aboard and not at_helm and local_position().distance_to(boat.helm_local) < boat.helm_reach
 
 
 func can_disembark() -> bool:
@@ -160,6 +164,13 @@ func _interact() -> void:
 		boat.rudder = 0.0
 		boat.row = 0.0
 		return
+	# Galley gear (cutting board, burner, stove, bunk) unless the wheel is nearer.
+	var st: Dictionary = find_station.call() if find_station.is_valid() else {}
+	if not st.is_empty():
+		var hd := local_position().distance_to(boat.helm_local) if near_helm() else INF
+		if st["dist"] < hd:
+			station_used.emit(st["kind"])
+			return
 	# On a small boat the oars and the live-well are both in reach: take the nearer.
 	var tank: Node3D = find_tank.call() if find_tank.is_valid() else null
 	if tank and near_helm():
@@ -189,6 +200,7 @@ func _interact() -> void:
 		look_yaw -= boat.yaw
 		_place(true, BoatScript.GHOST_ORIGIN + boat.gangway_local)
 		say("승선! 노 자리에서 [E]" if boat.rowing else "승선! 조타실 앞에서 [E]로 키를 잡는다")
+		boarded.emit()
 
 
 func _physics_process(dt: float) -> void:
@@ -213,7 +225,8 @@ func _physics_process(dt: float) -> void:
 		vel.x = move_toward(vel.x, 0.0, 20.0 * dt)
 		vel.z = move_toward(vel.z, 0.0, 20.0 * dt)
 	else:
-		var top := RUN_SPEED if Input.is_action_pressed("sprint") else WALK_SPEED
+		var running: bool = Input.is_action_pressed("sprint") and (game == null or game.can_run())
+		var top: float = (RUN_SPEED if running else WALK_SPEED) * (game.walk_mul() if game else 1.0)
 		var dir := Basis(Vector3.UP, look_yaw) * Vector3(input.x, 0.0, input.y)
 		vel.x = move_toward(vel.x, dir.x * top, 30.0 * dt)
 		vel.z = move_toward(vel.z, dir.z * top, 30.0 * dt)

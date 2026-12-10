@@ -5,6 +5,8 @@
 
 ## 2026-12-10
 
+- **배고픔·요리·원양 어선** — 포만감(0–100, 활동별 소모, 단계별 불이익, 화면 가장자리 어두워짐), 김밥(H)·컵라면 매점, 도마(회)·버너(구이·라면)·주방(매운탕)·침대(낮잠) 설비와 요리 화면, 버프 4종, 4단계 원양 어선(Tripo 선체 + 코드로 지은 조타실·주방·침실, 밤 작업등, 선체 보강 2 내장), 조선소 배 그림, 첫 승선 안내, 음식 아이콘 16종 · `game.gd`, `data.gd`, `ui/cook.gd`, `world/stations.gd`, `boat/deckhouse.gd`, `boat.gd`, `ui/thumbs.gd` · 자가 테스트(김밥·구이·매운탕·낮잠·선실 바닥) + `docs/screenshots/09-food-deepsea`
+- **그래픽 다듬기** — 항구 표면 셰이더(보도블록·나무 판자·아스팔트·돌, 물에 젖은 벽 아랫부분과 물이끼), 연석·보행로·타이어 방충재, 어선 집어등을 빛나는 전구로(하늘이 어두울수록 밝아지고 갑판 조명), SSAO·대비·채도 보정, 해도가 가 본 바다에 맞춰 열림, 배 없을 때 해도에 뜨던 잘못된 항구 경고 수정 · `world/ground.gdshader`, `boat/boat_lamps.gdshader`, `harbor.gd`, `boat.gd`, `main.gd`, `ui/chart.gd`, `game.gd` · 자가 테스트 + `docs/screenshots/08-polish`
 - **문서 정리** — 문서를 `docs/` 아래로 재배치(`design/`에 기획서·컨셉·레퍼런스, 스크린샷 단계별 `screenshots/01–07`), 전체 문서 지도 `docs/README.md`, 3D 모델 카탈로그 `docs/assets/catalog.md`(자동 생성 `tools/make_catalog.py`), 파이썬 도구를 `tools/`로 통합 · `docs/*`, `tools/*` · 링크 검사
 - **git 저장소** — `git init`, `.gitignore`(.godot 등), `.gitattributes`(바이너리 LFS), GitHub `kimdoogi/fishing-game`에 첫 푸시 · `.gitattributes`, `docs/wiki/conventions.md` · `git ls-remote`
 - **에셋 도착·문서 대조** — 물고기 39종·통통배 모델 적용(통통배 치수로 조타실·조타 위치 조정), 위키 시스템 문서 7편, 기획서↔코드 대조 후 불일치 정리(물고기 힘 반올림 오류 복구, 별 등급·견인·업그레이드·연료 표기), 결함 수정(어창이 가득 차면 물고기를 버리던 것, 도감 변종 개수, 배 없을 때 해도의 배 아이콘, 최종 도감 보상 종 수 하드코딩, 자가 테스트의 고정 문자열) · `data.gd`, `game.gd`, `boat.gd`, `fishing.gd`, `ui/*`, `docs/*` · 자가 테스트 + 스크린샷

@@ -15,6 +15,8 @@ var _look: Dictionary = {}
 var _clouds: Node3D
 var _cloud_mat: StandardMaterial3D
 var _stars: MultiMeshInstance3D
+## 0 under a bright sky, 1 under a black one (lamps glow brighter).
+var darkness := 0.0
 var _star_mat: StandardMaterial3D
 var _rain: GPUParticles3D
 var _bolt: MeshInstance3D
@@ -162,6 +164,8 @@ func _process(dt: float) -> void:
 			_look[key] = lerp(_look[key], target[key], k)
 
 	sky_mat.sky_top_color = _look["sky_top"]
+	var sky: Color = _look["sky_top"]
+	darkness = clampf(1.0 - sky.get_luminance() * 1.6, 0.0, 1.0)
 	sky_mat.sky_horizon_color = _look["sky_horizon"]
 	sky_mat.ground_horizon_color = _look["sky_horizon"]
 	sky_mat.ground_bottom_color = _look["deep"]

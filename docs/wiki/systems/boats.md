@@ -196,6 +196,21 @@ target_roll  = atan2(h_star − h_port, 2hb)·0.7·wave_k − steer·0.22       
 - 수조 안 물고기는 Main이 매 프레임 `show_items(game.hold)` — 내용 키가 바뀔 때만 다시 만든다. 실제 크기로 넣되 수조보다 크면 `min(x, z)·0.75` 근처로 줄인다. 무작위 목표점으로 헤엄치며 꼬리를 흔든다(모델은 머리가 +Z).
 - 들여다보기: `player.peek_tank`를 세팅하면 카메라가 수조 위로 기울고 HUD가 어창 목록을 띄운다([ui.md](ui.md#어창-패널)).
 
+## 5-1. 집어등 — `boat/boat_lamps.gdshader`
+
+연안 어선 모델은 통짜 메시 하나라 전구만 따로 고를 수 없다. `HULLS`에 `"lamps": true`인 배는 `set_hull`에서 `_light_lamps()`가 모델 재질을 셰이더로 바꾼다.
+
+- 모델 높이의 55% 위에 있는 **연노랑 텍셀**(R·G ≥ 0.85, B ≤ 0.88)을 전구로 보고, 따뜻한 흰색 유리 + 발광으로 그린다. (전에는 아래에서 청록 하늘빛만 받아 초록 덩어리로 보였다.)
+- `Main._process`가 매 프레임 `boat.set_lamp_glow(0.35 + 1.6 × atmosphere.darkness)`를 부른다. 어두운 구역일수록 전구가 밝아지고, 전구 줄 아래의 `OmniLight3D`(범위 13 m)가 갑판을 비춘다(밝은 낮에는 꺼짐).
+- 새 배 모델에 전구가 있으면 텍스처 색을 확인하고 셰이더 조건을 맞춘다.
+
+## 5-2. 조리 설비와 선실
+
+- **설비** — `HULLS[id]["stations"]` = `[[kind, 바닥 위치, 회전]]`. `set_hull`의 `_add_station()`이 `world/stations.gd`로 모양을 짓고, 고스트 갑판에 충돌 상자를 넣고, 요리사가 설 자리(앞 0.35 m)를 `boat.stations`에 남긴다. Main의 `_near_station()`이 1 m 안의 설비를 찾고, E는 `player.station_used` → `Main._on_station()`(요리 화면 `ui/cook.gd` 또는 침대 낮잠).
+- **원양 어선 선실** — `"deckhouse": true`면 `boat/deckhouse.gd`가 갑판 가운데(x ±2.6, z 0.4–7.0)에 벽·문·창·지붕·가구를 상자로 짓는다. 벽 조각마다 메시와 충돌체를 같이 만들어 문으로 드나들 수 있다. 조타실(앞 창 3개, 콘솔·키), 주방(스토브 = `galley` 설비, 식탁), 침실(2층 침대 = `bunk` 설비). 바닥은 갑판보다 0.15 m 높다(선체 리벳 가림). `helm`은 이 스크립트가 돌려준 값으로 덮어쓴다.
+- **원양 어선 선체 값** — 24 m, 흘수 2.6, 갑판 1.5(중앙)–1.8(이물·고물). 갑판 충돌체는 측정한 처짐을 따라 기울인 상자 4개 + 고물 판. 충돌체 4번째 값은 Y 회전(뱃머리 쪽 좁아지는 뱃전 벽). `moor_z` −2.5(고물이 안벽에 닿지 않게), `helm_reach` 0.9(벽 너머 주방에서 키가 잡히지 않게).
+- **밤 작업등** — `_add_deck_light()`: 어선은 집어등 아래, 원양 어선은 돛대 위. `set_lamp_glow()`로 하늘이 어두울수록 밝아진다.
+
 ## 6. 새 배 추가하기
 
 1. **모델**: [asset-pipeline.md](../asset-pipeline.md)대로 `assets/models/<model>.glb`를 만들고 `--import`([testing.md](../testing.md)). 앞을 −Z로 돌리는 각도(`turn`)를 찾는다.
