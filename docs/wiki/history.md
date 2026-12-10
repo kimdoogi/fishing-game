@@ -5,6 +5,7 @@
 
 ## 2026-12-10
 
+- **게임 UI로 전면 다듬기** — "AI 틱한" 웹 앱 느낌을 빼고 콘솔 게임처럼: 싸움 HUD를 키 5칸 줄에서 **QTE 버튼 하나**(A/D 연타 고리, S 꾸욱 고리, 조준점 둘레 장력 호)로, 모든 판을 항구 간판풍(굵은 테두리·딱딱한 그림자·색 제목판)으로, 제목·숫자·버튼·키캡은 검은고딕(Black Han Sans, Google Fonts에서 받음, OFL 동봉), 부제·설명 문장·"·" 나열을 아이콘 칩과 한 단어로(프롬프트 `[E] 타기`, 토스트 `헛챔질!` 등, "이(가)" 같은 기계 문장 제거), 잡은 물고기 위 3D 이름표와 왼쪽 아래 키 안내 삭제, 방향계 숫자 삭제, 어창 패널이 미니맵을 가리던 것 수정, 혼자일 때 자기 낚시 소식이 뜨던 것 수정. 그래픽: 원양 어선 갑판 리벳을 초록 강판으로 덮음(갑판·충돌체 0.2 m 올림), 배 위 나무·갑판 무늬가 배와 같이 움직이게(`local_space`), 부두 보도블록 질감, 집어등 전구를 호박색 유리로, 황금 변종 물고기가 실제로 금빛 · `ui/*`, `hud.gd`, `fishing.gd`, `main.gd`, `game.gd`, `net.gd`, `boat/deckhouse.gd`, `boat/boat.gd`, `world/ground.gdshader`, `boat/boat_lamps.gdshader`, `assets.gd`, `assets/fonts/` · 숨은 데스크톱 자가 테스트 전부 통과 + 화면 19장 전·후 스크린샷(`docs/screenshots/12-game-ui`)
 - **리듬게임식 싸움** — A/D 누르고 있기 → 달리는 반대 키 **연타**(AAAAA/DDDDD, 콤보), 감기는 **S 꾸욱**(좌클릭도 됨), 조준점 아래 키 줄 HUD(빨간 S "떼!", 지치면 큰 S "꾸~욱!") · `fishing.gd`, `hud.gd` · 숨은 데스크톱 자가 테스트(연타 콤보 12–17로 3회 연속 낚음) + 스크린샷
 - **GodotSteam 설치·PR #1 병합** — PR #1(해도 탐색·방위계·숨은 데스크톱 테스트)을 main에 병합(해도 여는 방식은 PR 쪽), GodotSteam 4.24를 Codeberg에서 받아 `addons/godotsteam`(win64·linux64·osx), 스팀은 실제 플레이에서만 켬, 방장 로비 열기 확인 · `addons/godotsteam`, `net/steam_link.gd`, `.gitattributes` · 스팀 로비 시험 + 로컬 연결 테스트 + 숨은 데스크톱 자가 테스트
 - **멀티플레이·세이브** — 설계서 `design/multiplayer.md`, 방장 권위 세션(`net/net.gd`: 크루 상태 스냅숏, `act` 요청, 배 꼭두각시·조종권, 몸·낚시 동기화, 배고픔 보고), 다른 선원 아바타, 방장 PC 세이브 슬롯 3개, 메인 메뉴·Esc 일시정지, 스팀 로비 코드(GodotSteam 미설치) · `net/*`, `ui/title.gd`, `main.gd`, `boat.gd`, `game.gd` · 창 두 개 ENet 테스트(`--nettest`) + 자가 테스트

@@ -27,7 +27,7 @@ docs/
 ├── assets/
 │   └── catalog.md       3D 모델 카탈로그 (자동 생성)
 ├── art/                 컨셉 아트 (codex CLI) + 프롬프트
-└── screenshots/         단계별 게임 화면 (01–11)
+└── screenshots/         단계별 게임 화면 (01–12)
 ```
 
 ## 무엇을 찾을 때 어디를 보나
@@ -53,7 +53,7 @@ docs/
 |---|---|
 | `src/` | 게임 코드 (GDScript, 씬 파일 없이 코드로 조립) |
 | `assets/models/` | 게임에서 쓰는 3D 모델 (GLB, 디코드 완료) |
-| `assets/ui/`, `assets/fonts/` | 아이콘·해도 그림, Noto Sans KR |
+| `assets/ui/`, `assets/fonts/` | 아이콘·해도 그림, Noto Sans KR(본문)·검은고딕 Black Han Sans(제목·숫자·버튼, OFL) |
 | `assets/ref/` | 에셋 원본: 참조 이미지(codex), `prompts/`, `tripo_raw/`(Tripo 원본), `renders/` |
 | `tools/` | 에셋 도구: `unmeshopt.py`, `render4.py`, `locate.py`, `slice_icons.py`, `split_hands.py`, `make_catalog.py`, `inspect_model.gd` |
 

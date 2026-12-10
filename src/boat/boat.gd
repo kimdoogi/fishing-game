@@ -95,10 +95,11 @@ const HULLS: Dictionary = {
 		"rowing": false, "eye_drop": 0.0, "wave_k": 0.6, "moor_x": -1.4, "moor_z": -2.5, "deckhouse": true, "helm_reach": 0.9,
 		# [centre, size, tilt about X (deg, + raises the bow end), turn about Y (deg)]
 		"colliders": [
-			[Vector3(0.0, 1.25, 2.4), Vector3(7.2, 0.5, 9.6), 0.0],
-			[Vector3(0.0, 1.325, -4.5), Vector3(7.0, 0.5, 4.3), 2.0],
-			[Vector3(0.0, 1.51, -8.35), Vector3(6.0, 0.5, 4.0), 2.3],
-			[Vector3(0.0, 1.415, 9.4), Vector3(7.0, 0.5, 4.4), -3.5],
+			# Deck boxes sit 0.2 m above the hull: the painted deck (deckhouse.gd) covers the rivets.
+			[Vector3(0.0, 1.45, 2.4), Vector3(7.2, 0.5, 9.6), 0.0],
+			[Vector3(0.0, 1.525, -4.5), Vector3(7.0, 0.5, 4.3), 2.0],
+			[Vector3(0.0, 1.71, -8.35), Vector3(6.0, 0.5, 4.0), 2.3],
+			[Vector3(0.0, 1.615, 9.4), Vector3(7.0, 0.5, 4.4), -3.5],
 			[Vector3(0.1, 1.64, 9.88), Vector3(5.0, 0.5, 3.24), 0.0],
 			[Vector3(-3.72, 2.2, 3.05), Vector3(0.28, 1.8, 17.1), 0.0],
 			[Vector3(3.72, 2.2, 3.05), Vector3(0.28, 1.8, 17.1), 0.0],
@@ -107,14 +108,14 @@ const HULLS: Dictionary = {
 			[Vector3(0.0, 2.5, -10.5), Vector3(3.6, 1.8, 0.28), 0.0],
 			[Vector3(0.0, 2.3, 11.75), Vector3(7.6, 1.8, 0.28), 0.0],
 		],
-		"helm": Vector3(0.0, 1.5, 1.55), "spawn": Vector3(0.6, 1.55, -3.2), "gangway": Vector3(2.9, 1.55, -1.2),
-		"tank": Vector3(-2.3, 1.5, -3.6), "tank_size": Vector3(1.6, 0.9, 1.1), "smoke": Vector3(1.4, 5.95, 6.1),
+		"helm": Vector3(0.0, 1.5, 1.55), "spawn": Vector3(0.6, 1.75, -3.2), "gangway": Vector3(2.9, 1.75, -1.2),
+		"tank": Vector3(-2.3, 1.7, -3.6), "tank_size": Vector3(1.6, 0.9, 1.1), "smoke": Vector3(1.4, 5.95, 6.1),
 		"props": [
-			["ajeossi_yellow", 1.6, 300.0, Vector3(-1.2, 1.55, -6.2)],
-			["bucket", 0.4, 0.0, Vector3(-3.0, 1.55, -5.0)],
+			["ajeossi_yellow", 1.6, 300.0, Vector3(-1.2, 1.87, -6.2)],
+			["bucket", 0.4, 0.0, Vector3(-3.0, 1.81, -5.0)],
 			["seagull", 0.42, 160.0, Vector3(-1.6, 4.11, 2.0)],
 		],
-		"stations": [["board", Vector3(3.05, 1.55, -5.0), 90.0], ["burner", Vector3(3.1, 1.55, -3.6), 90.0]],
+		"stations": [["board", Vector3(3.05, 1.81, -5.0), 90.0], ["burner", Vector3(3.1, 1.76, -3.6), 90.0]],
 	},
 }
 

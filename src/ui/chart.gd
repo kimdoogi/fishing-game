@@ -28,7 +28,7 @@ func _ready() -> void:
 	var built := Style.modal(self, Vector2(1340.0, 0.0))
 	_root = built[0]
 	var col: VBoxContainer = built[1]
-	col.add_child(Style.header("해도", "map", "갈매기항에서 지도 밖까지 — 가 본 바다만 그려진다"))
+	col.add_child(Style.header("해도", "map", "", Style.SEA_DARK))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
 	col.add_child(row)
@@ -38,7 +38,7 @@ func _ready() -> void:
 	_map.gui_input.connect(_on_map_input)
 	row.add_child(_map)
 	var side_panel := PanelContainer.new()
-	side_panel.add_theme_stylebox_override("panel", Style.box(Style.PAPER_DARK, Style.INK, 3, 16, 18.0))
+	side_panel.add_theme_stylebox_override("panel", Style.slot(Style.PAPER_DARK, Style.OUTLINE, 16.0))
 	side_panel.custom_minimum_size = Vector2(370.0, 660.0)
 	row.add_child(side_panel)
 	var side_column := VBoxContainer.new()
@@ -57,10 +57,8 @@ func _ready() -> void:
 	var legend := VBoxContainer.new()
 	legend.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	overview_row.add_child(legend)
-	legend.add_child(Style.label("전체 해도", 22, Style.INK, 900))
-	legend.add_child(Style.label("□  보는 범위", 17, Style.INK, 700))
-	legend.add_child(Style.label("●  내 위치", 17, Style.CORAL_DARK, 700))
-	legend.add_child(Style.label("클릭으로 이동", 15, Style.INK_SOFT, 600))
+	legend.add_child(Style.title("전체", 24, Style.INK))
+	legend.add_child(Style.label("●  나", 17, Style.CORAL_DARK, 900))
 	side_column.add_child(HSeparator.new())
 	var side_scroll := ScrollContainer.new()
 	side_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -73,11 +71,12 @@ func _ready() -> void:
 	var prompts := HBoxContainer.new()
 	prompts.add_theme_constant_override("separation", 10)
 	col.add_child(prompts)
-	for pair in [["휠", "확대·축소"], ["드래그 / WASD", "이동"], ["M", "닫기"]]:
-		prompts.add_child(Style.keycap(pair[0], 17))
-		prompts.add_child(Style.label(pair[1] + "     ", 18, Style.INK_SOFT, 700))
+	prompts.add_child(Style.key_row([["휠", "확대"], ["W/A/S/D", "이동"], ["M", "닫기"]], 17))
+	var pgap := Control.new()
+	pgap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	prompts.add_child(pgap)
 	var overview := Button.new()
-	overview.text = "전체 해도 보기"
+	overview.text = "전체 보기"
 	overview.pressed.connect(_fit_chart)
 	prompts.add_child(overview)
 	_root.visible = false
@@ -190,24 +189,24 @@ func _fill_side(zone: String) -> void:
 		_side.remove_child(c)
 		c.queue_free()
 	if zone == "outside_chart":
-		_side.add_child(Style.label("해도 범위 밖", 26, Style.INK_SOFT, 800))
+		_side.add_child(Style.title("해도 밖", 28, Style.INK_SOFT))
 		return
 	var z: Dictionary = Data.ZONES[zone]
 	var known: bool = game.seen(z.get("center", z["label_at"]))
 	if Data.zone_at(player.global_position) == zone:
 		var tag := PanelContainer.new()
-		tag.add_theme_stylebox_override("panel", Style.box(Style.CORAL, Color.TRANSPARENT, 0, 10, 6.0))
-		tag.add_child(Style.label("  지금 여기  ", 16, Color.WHITE, 900))
+		tag.add_theme_stylebox_override("panel", Style.box(Style.CORAL, Style.OUTLINE, 2, 6, 5.0))
+		tag.add_child(Style.title(" 현재 위치 ", 18, Color.WHITE))
 		tag.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		_side.add_child(tag)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 12)
 	head.add_child(Style.icon_rect(z.get("icon", "anchor"), 72.0))
-	var title := Style.label(z["name"] if known else "미지의 바다", 30, Style.INK, 900)
+	var title := Style.title(z["name"] if known else "미지의 바다", 32, Style.INK)
 	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(title)
 	_side.add_child(head)
-	var desc := Style.label(z.get("desc", "") if known else "아직 가 보지 못했다. 배를 몰고 가서 해도를 채우자.", 18, Style.INK_SOFT, 600)
+	var desc := Style.label(z.get("desc", "") if known else "???", 18, Style.INK_SOFT, 600)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(320.0, 0.0)
 	_side.add_child(desc)
@@ -220,11 +219,12 @@ func _fill_side(zone: String) -> void:
 			got += int(game.caught(f["id"]))
 	var need: String = game.zone_block(zone)
 	if need != "":
-		var warn := Style.label("⚠ " + need, 16, Style.CORAL_DARK, 800)
+		var warn := Style.label(need, 17, Style.CORAL_DARK, 900)
 		warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		warn.custom_minimum_size = Vector2(320.0, 0.0)
 		_side.add_child(warn)
-	_side.add_child(Style.label("여기서 잡히는 물고기  %d / %d" % [got, total], 19, Style.INK, 900))
+	if total > 0:
+		_side.add_child(Style.chip("fish_school", "%d / %d" % [got, total], Style.INK, 22))
 	var any := false
 	for f in Data.FISH:
 		if f["zones"].get(zone, 0.0) < 5.0:
@@ -246,7 +246,7 @@ func _fill_side(zone: String) -> void:
 		line.add_child(nm)
 		_side.add_child(line)
 	if not any:
-		_side.add_child(Style.label("낚시할 곳이 아니다.", 17, Style.INK_SOFT, 600))
+		pass
 
 
 func _on_map_input(event: InputEvent) -> void:

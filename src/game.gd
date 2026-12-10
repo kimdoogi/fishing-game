@@ -222,19 +222,18 @@ func zone_block(zone: String) -> String:
 		# On foot: the harbour is home, everywhere else needs the first boat.
 		if zone == "harbor":
 			return ""
-		return "배가 없다 — 낚시점에서 나룻배부터 사자"
+		return "배가 없다"
 	if boat_tier() < need[0]:
 		var who := ""
 		for id in Data.BOAT_ORDER:
 			if Data.BOATS[id]["tier"] == need[0]:
 				who = Data.BOATS[id]["name"]
-		return "이 배로는 %s에 못 간다 — %s 이상 필요" % [Data.ZONES[zone]["name"], who]
+		return "%s 이상 필요" % who
 	if hull_level() < need[1]:
 		var armor: int = Data.BOATS[boat]["armor"]
 		if armor > 0:
-			return "%s에 들어가려면 선체 보강 %d단계를 더 사야 한다 (이 배는 %d단계 내장)" % [
-				Data.ZONES[zone]["name"], need[1] - armor, armor]
-		return "%s에 들어가려면 선체 보강 %d단계가 필요하다" % [Data.ZONES[zone]["name"], need[1]]
+			return "선체 보강 %d단계 필요" % need[1]
+		return "선체 보강 %d단계 필요" % need[1]
 	return ""
 
 
@@ -333,11 +332,11 @@ func food_value(food_id: String, items: Array) -> float:
 func cook_block(food_id: String, station: String) -> String:
 	var f: Dictionary = Data.FOODS[food_id]
 	if not Data.STATION_CAN.get(station, []).has(f["station"]):
-		return "%s이(가) 필요하다" % Data.STATION_NAMES.get(f["station"], f["station"])
+		return "%s 필요" % Data.STATION_NAMES.get(f["station"], f["station"])
 	if f.has("snack") and snacks.get(f["snack"], 0) <= 0:
-		return "%s이(가) 없다 — 수산시장 매점에서 사 오자" % Data.SNACKS[f["snack"]]["name"]
+		return "%s 없음" % Data.SNACKS[f["snack"]]["name"]
 	if edible().size() < f["fish"]:
-		return "물고기가 %d마리 필요하다" % f["fish"]
+		return "물고기 %d마리 필요" % f["fish"]
 	return ""
 
 

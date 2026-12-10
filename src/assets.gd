@@ -75,10 +75,14 @@ static func tint_variant(root: Node, variant: String) -> void:
 		return
 	if not _overlays.has(variant):
 		if variant == "gold":
+			# Polished gold over the whole fish, so a golden one is obviously golden.
 			var m := StandardMaterial3D.new()
-			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			m.blend_mode = BaseMaterial3D.BLEND_MODE_MUL
-			m.albedo_color = Color(1.25, 0.95, 0.35)
+			m.albedo_color = Color(1.0, 0.76, 0.22, 0.82)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.metallic = 0.85
+			m.roughness = 0.28
+			m.emission_enabled = true
+			m.emission = Color(0.35, 0.22, 0.02)
 			_overlays[variant] = m
 		else:
 			var sm := ShaderMaterial.new()

@@ -22,7 +22,7 @@ const SILL := 0.95       # window sill above the floor
 const HEAD := 2.0        # window / door head above the floor
 const Z_WHEEL := 2.9     # wheelhouse | galley
 const Z_BUNK := 5.3      # galley | bunk room
-const FLOOR := 0.15      # cabin floor above the deck (covers the hull's rivets)
+const FLOOR := 0.2       # cabin floor above the hull (level with the painted open deck)
 
 var visual: Node3D
 var ghost: StaticBody3D
@@ -122,6 +122,62 @@ func _wall_z(x: float, a: float, b: float, holes: Array, m: Material) -> void:
 		_block(x0, x1, 0.0, HEIGHT, z, b, m)
 
 
+## The open deck fore and aft, laid over the hull's riveted plates: painted
+## steel plates in fishing-boat green, 20 cm above the hull so the rivet heads
+## stay under it. Outline and height follow the deck colliders (raised to match).
+const DECK_PAD := 0.2
+const DECK_SIDE := [[-10.36, 1.38], [-7.95, 2.33], [-5.3, 3.38], [11.55, 3.42]]
+const DECK_RISE := [[-10.36, 1.84], [-8.35, 1.76], [-6.35, 1.68], [-4.5, 1.575], [-2.35, 1.5],
+	[6.7, 1.5], [9.4, 1.665], [11.55, 1.8]]
+
+
+static func _lerp_table(table: Array, z: float) -> float:
+	if z <= table[0][0]:
+		return table[0][1]
+	for i in range(1, table.size()):
+		if z <= table[i][0]:
+			var a: Array = table[i - 1]
+			var b: Array = table[i]
+			return lerpf(a[1], b[1], (z - a[0]) / (b[0] - a[0]))
+	return table[-1][1]
+
+
+func _open_deck() -> void:
+	var paint := ShaderMaterial.new()
+	paint.shader = GroundShader
+	paint.set_shader_parameter("pattern", 3)
+	paint.set_shader_parameter("base_color", Color(0.42, 0.55, 0.47))
+	paint.set_shader_parameter("line_color", Color(0.27, 0.36, 0.31))
+	paint.set_shader_parameter("tile", 1.1)
+	paint.set_shader_parameter("water_y", -100.0)
+	paint.set_shader_parameter("local_space", true)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var zs: Array[float] = []
+	var z := -10.36
+	while z < 11.55:
+		zs.append(z)
+		z += 0.5
+	zs.append(11.55)
+	var lift := DECK_PAD - (y0 - 1.5)
+	for i in zs.size() - 1:
+		var za := zs[i]
+		var zb := zs[i + 1]
+		var wa := _lerp_table(DECK_SIDE, za)
+		var wb := _lerp_table(DECK_SIDE, zb)
+		var ya := _lerp_table(DECK_RISE, za) + lift
+		var yb := _lerp_table(DECK_RISE, zb) + lift
+		var quad := [Vector3(-wa, ya, za), Vector3(wa, ya, za), Vector3(wb, yb, zb), Vector3(-wb, yb, zb)]
+		# Both windings: whichever faces up gets drawn.
+		for idx in [0, 2, 1, 0, 3, 2, 0, 1, 2, 0, 2, 3]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(quad[idx])
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = paint
+	visual.add_child(mi)
+
+
 func _floor_and_roof() -> void:
 	var planks := ShaderMaterial.new()
 	planks.shader = GroundShader
@@ -130,6 +186,8 @@ func _floor_and_roof() -> void:
 	planks.set_shader_parameter("line_color", Color(0.4, 0.28, 0.18))
 	planks.set_shader_parameter("tile", 0.22)
 	planks.set_shader_parameter("water_y", -100.0)
+	planks.set_shader_parameter("local_space", true)
+	_open_deck()
 	# Raised a little so the hull's deck rivets stay under it; the crew walks on it.
 	_block(X0 + WALL * 0.5, X1 - WALL * 0.5, -0.12, FLOOR, Z0, Z1, planks)
 	# Roof slab with an overhang, and a blue band under the eaves.

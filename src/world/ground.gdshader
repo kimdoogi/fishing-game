@@ -9,13 +9,14 @@ uniform vec3 base_color : source_color = vec3(0.80, 0.79, 0.74);
 uniform vec3 line_color : source_color = vec3(0.55, 0.54, 0.50);
 uniform float tile = 1.6;           // paving stone / plank / block size in metres
 uniform float water_y = 0.0;        // world height of the sea surface
+uniform bool local_space = false;   // lay the pattern in the mesh's own space (decks on a moving boat)
 
 varying vec3 wpos;
 varying vec3 wnrm;
 
 void vertex() {
-	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	wpos = local_space ? VERTEX : (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnrm = local_space ? NORMAL : normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
 float hash(vec2 p) {
@@ -63,11 +64,15 @@ void fragment() {
 			float j = joints(uv, vec2(tile, tile), id);
 			float h = hash(id);
 			// A few stones are a warmer or cooler shade, like patched paving.
-			col *= 0.88 + 0.16 * h;
-			col = mix(col, col * vec3(1.06, 1.0, 0.9), step(0.85, hash(id + 7.0)));
-			col = mix(col, col * vec3(0.92, 0.97, 1.04), step(0.88, hash(id + 13.0)));
-			col *= 0.94 + 0.08 * noise(uv * 6.0);
-			col = mix(line_color, col, smoothstep(0.012, 0.035, j));
+			col *= 0.82 + 0.24 * h;
+			col = mix(col, col * vec3(1.08, 1.0, 0.86), step(0.8, hash(id + 7.0)));
+			col = mix(col, col * vec3(0.9, 0.96, 1.05), step(0.85, hash(id + 13.0)));
+			// Speckled concrete grit and a few dark stains.
+			col *= 0.9 + 0.14 * noise(uv * 14.0);
+			col *= 1.0 - 0.18 * smoothstep(0.62, 0.8, fbm(uv * 0.6 + id * 0.37));
+			// Worn, darker rims toward each joint, then the joint itself.
+			col *= mix(0.84, 1.0, smoothstep(0.02, 0.16, j));
+			col = mix(line_color * 0.8, col, smoothstep(0.018, 0.045, j));
 		} else {
 			float j = joints(uv, vec2(tile * 1.6, tile * 0.7), id);
 			col *= 0.84 + 0.12 * hash(id);

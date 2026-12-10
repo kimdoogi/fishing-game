@@ -18,8 +18,12 @@ void fragment() {
 	vec3 c = texture(albedo_tex, UV).rgb;
 	float pale_yellow = step(0.85, c.r) * step(0.85, c.g) * step(c.b, 0.88);
 	float lamp = pale_yellow * step(lamp_y, local_y);
-	ALBEDO = mix(c, vec3(1.0, 0.97, 0.88), lamp);
-	ROUGHNESS = mix(0.8, 0.15, lamp);
+	// Glass bulb by day: warm frosted glass, darker toward the rim so it reads
+	// as a round bulb rather than a flat white blob.
+	float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	vec3 bulb = mix(vec3(0.95, 0.74, 0.42), vec3(0.5, 0.36, 0.2), smoothstep(0.3, 0.95, rim));
+	ALBEDO = mix(c, bulb, lamp);
+	ROUGHNESS = mix(0.8, 0.2, lamp);
 	SPECULAR = mix(0.5, 0.9, lamp);
-	EMISSION = vec3(1.0, 0.86, 0.6) * glow * lamp;
+	EMISSION = vec3(1.0, 0.78, 0.42) * (glow * (1.0 - 0.6 * rim) + 0.12) * lamp;
 }

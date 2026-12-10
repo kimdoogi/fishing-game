@@ -30,7 +30,7 @@
 | 세이브(방장 PC, 슬롯 3)·메인 메뉴·Esc 일시정지 | ✅ | `net/save.gd`, `ui/title.gd` |
 | 항구 표면·집어등·화면 보정 | ✅ | 절차적 표면 셰이더(`world/ground.gdshader`), 집어등 셰이더(`boat/boat_lamps.gdshader`, 어두운 구역에서 갑판 조명), SSAO·대비·채도 |
 | 도감(Tab) | ✅ | 53칸, 변종 배지, 별 등급 |
-| UI 디자인 시스템 | ✅ | Noto Sans KR, 종이/유리 패널, 키캡, 아이콘 32종 |
+| UI 디자인 시스템 | ✅ | 항구 간판풍(굵은 테두리·딱딱한 그림자), 검은고딕(제목·숫자·버튼) + Noto Sans KR(본문), 설명 문장 없는 콘솔식 키 안내, 싸움 QTE 버튼, 아이콘 32종 |
 | 자가 테스트 | ✅ | `tools/test_hidden.py`로 별도 Windows 데스크톱에서 자가 테스트·스크린샷 실행 |
 
 ## 2. 점검 결과 — 부족한 부분
@@ -90,7 +90,7 @@
 | T6 | `main.gd`가 큼 (디버그 플래그·자가 테스트 포함) | 낮음 | 디버그를 `src/debug.gd`로 분리 권장 |
 | T7 | 데이터가 GDScript 상수 | 낮음 | 콘텐츠가 더 늘면 JSON/Resource로 |
 | T8 | 외부 도구 의존 | 보통 | codex CLI 로그인, Tripo 계정(크레딧), Blender. [asset-pipeline.md](asset-pipeline.md) |
-| T9 | 라이선스 정리 | 치명(출시 전) | GodotSteam(MIT, `addons/godotsteam/license.md`), Noto Sans KR(OFL) 라이선스 파일 동봉, Tripo·codex 생성물 상업 이용 조건 확인 |
+| T9 | 라이선스 정리 | 치명(출시 전) | GodotSteam(MIT, `addons/godotsteam/license.md`), Noto Sans KR(OFL)·검은고딕(OFL, `assets/fonts/OFL-BlackHanSans.txt` 있음) 라이선스 파일 동봉, Tripo·codex 생성물 상업 이용 조건 확인 |
 | T10 | 자가 테스트 타이밍이 가끔 흔들림 | 낮음 | 한 번 정지 키 입력이 빠진 적 있음. 재실행하면 통과 |
 | T11 | 기획서 표의 일부 수치는 코드에서 역산 | 낮음 | 2026-12-10 문서↔코드 대조 후 맞춤. 앞으로 숫자를 바꾸면 둘 다 고칠 것 |
 
@@ -98,5 +98,5 @@
 
 - 3D 모델: 캐릭터 2(리깅·idle/walk/run), 배 2(연안 어선·통통배, 나룻배는 항구 소품 재사용), 항구 건물 8, 구역 랜드마크 8, 소품 6, 물고기 52종 + 장화, 1인칭 손(분리본 포함) — `assets/models/`
 - 2D: 아이콘 32 + 나침반 + 양피지 — `assets/ui/icons/`
-- 폰트: Noto Sans KR (가변 굵기) — `assets/fonts/`
+- 폰트: Noto Sans KR (가변 굵기, 본문), 검은고딕 Black Han Sans (제목·숫자·버튼) — `assets/fonts/`
 - Tripo 사용량: 총 170건 (생성·리깅·애니·내보내기 합계). 상세는 [asset-pipeline.md](asset-pipeline.md)

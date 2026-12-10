@@ -12,7 +12,6 @@ extends Node3D
 
 const Assets := preload("res://src/assets.gd")
 const Data := preload("res://src/data.gd")
-const Style := preload("res://src/ui/style.gd")
 
 enum State { IDLE, CHARGING, FLYING, WAITING, BITE, FIGHT, LANDED }
 
@@ -498,11 +497,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif state == State.LANDED and event.is_action_pressed("interact"):
 		if net.act("catch", [_fish["id"], _fish_cm, fish_price(), _variant]):
-			_say("%s %dcm → 어창 (%d/%d)" % [
-				_fish["name"], int(_fish_cm), game.hold.size(), game.hold_capacity()])
+			_say("어창 %d/%d" % [game.hold.size(), game.hold_capacity()])
 			_clear()
 		else:
-			_say("어창이 가득 찼다! 우클릭으로 놓아주거나, 팔고 와서 넣자")
+			_say("어창이 꽉 찼다!")
 		get_viewport().set_input_as_handled()
 
 
@@ -588,9 +586,9 @@ func _process(dt: float) -> void:
 			if player.at_helm:
 				status = ""
 			elif not rod_out:
-				status = "[Q] 낚싯대 꺼내기"
+				status = "[Q] 낚싯대"
 			else:
-				status = "[좌클릭 길게] 던지기    [Q] 넣기"
+				status = "[좌클릭] 던지기    [Q] 넣기"
 				if l_press:
 					state = State.CHARGING
 					charge = 0.0
@@ -640,7 +638,7 @@ func _process(dt: float) -> void:
 				_say("땅에 떨어졌다…")
 				_clear()
 		State.WAITING:
-			status = "찌를 지켜보자 — 쑥 잠기면 챔질!    [우클릭] 회수"
+			status = "[좌클릭] 챔질    [우클릭] 회수"
 			_dip = move_toward(_dip, 0.0, dt * 0.5)
 			var p := _bobber.global_position
 			p.y = _water(p) + 0.02 - _dip
@@ -654,13 +652,13 @@ func _process(dt: float) -> void:
 				_nibble_t = _rng.randf_range(0.7, 1.6)
 			_timer -= dt
 			if l_press:
-				_say("헛챔질! 찌가 완전히 잠길 때 채야 한다")
+				_say("헛챔질!")
 				_start_wait(2.0)
 			elif r_press:
 				_say("줄을 감아 들였다")
 				_clear()
 			elif Vector2(p.x - tip.x, p.z - tip.z).length() > _max_line() + 4.0:
-				_say("배가 너무 멀어져서 줄이 다 풀렸다")
+				_say("줄이 다 풀렸다")
 				_clear()
 			elif _timer <= 0.0 and _nibbles == 0:
 				state = State.BITE
@@ -678,7 +676,7 @@ func _process(dt: float) -> void:
 			if l_press:
 				_hook(tip)
 			elif bite_time <= 0.0:
-				_say("놓쳤다… 미끼만 먹고 갔다")
+				_say("놓쳤다…")
 				_start_wait()
 		State.FIGHT:
 			reeling = l_down or s_down
@@ -689,13 +687,13 @@ func _process(dt: float) -> void:
 		State.LANDED:
 			pitch = 1.0
 			bend = 0.5
-			status = "[E] 어창에 넣기    [우클릭] 놓아주기"
+			status = "[E] 넣기    [우클릭] 놓아주기"
 			if _held:
 				var yaw: float = player.cam.global_transform.basis.get_euler().y
 				_held.global_transform = Transform3D(Basis(Vector3.UP, yaw + PI * 0.5), tip)
 				_target = tip
 			if r_press:
-				_say("%s를 바다로 돌려보냈다" % _fish["name"])
+				_say("놓아줬다")
 				_clear()
 
 	# Rod pose: ease toward the state's pose, then layer the hands' motion on top.
@@ -839,10 +837,10 @@ func _fight(dt: float, reel: bool, tip: Vector3) -> void:
 	_over_t = _over_t + dt if tension >= 1.0 else maxf(0.0, _over_t - dt)
 	_slack_t = _slack_t + dt if (tension < 0.08 and not tired) else 0.0
 	if _over_t > 0.45 + 0.15 * _lv("line"):
-		_say("툭! 줄이 끊어졌다… 너무 세게 감았다")
+		_say("툭! 줄이 끊어졌다")
 		_clear()
 	elif _slack_t > 2.5:
-		_say("줄이 느슨해서 바늘이 빠졌다…")
+		_say("바늘이 빠졌다…")
 		_clear()
 	elif dist > _max_line():
 		_say("줄이 다 풀려 버렸다…")
@@ -888,19 +886,6 @@ func _land() -> void:
 		elif size.z >= size.y:
 			hang.rotation.x = -PI * 0.5   # models have the head at +Z: head up
 	hang.position = Vector3(0, -0.25 - length_m * 0.5, 0)
-	# World-space name tag: everyone nearby sees the same thing.
-	var tag := Label3D.new()
-	tag.font = Style.font(900)
-	tag.outline_modulate = Color("#1b2a3d")
-	tag.text = "%s  %dcm" % [_fish["name"], int(_fish_cm)]
-	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	tag.no_depth_test = true
-	tag.font_size = 72
-	tag.outline_size = 16
-	tag.pixel_size = 0.0028
-	tag.modulate = Color(1.0, 0.95, 0.55)
-	tag.position = Vector3(0, 0.28, 0)
-	_held.add_child(tag)
 
 
 func _ripple(pos: Vector3, size: float) -> void:

@@ -64,7 +64,7 @@ func _ready() -> void:
 
 	# Quay, the town ground behind it, and the wooden pier the boat lies against.
 	_slab(Vector3(0.0, GROUND_Y - 4.0, 30.0), Vector3(150.0, 8.0, 40.0), concrete,
-		true, _surface(0, concrete, concrete.darkened(0.25), 1.2))
+		true, _surface(0, concrete.darkened(0.06), concrete.darkened(0.45), 0.85))
 	_slab(Vector3(0.0, GROUND_Y - 4.0, 180.0), Vector3(400.0, 8.0, 260.0), asphalt,
 		true, _surface(2, asphalt, asphalt, 1.0))
 	_slab(Vector3(5.4, GROUND_Y - 0.25, -1.0), Vector3(4.0, 0.5, 22.0), wood,

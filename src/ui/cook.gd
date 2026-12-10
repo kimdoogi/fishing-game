@@ -108,11 +108,9 @@ func _rebuild() -> void:
 		_box.remove_child(child)
 		child.queue_free()
 	_bar = null
-	var titles := {"board": ["도마", "cutting_board", "잡은 물고기를 바로 회 떠 먹는다."],
-		"burner": ["버너", "burner", "생선을 굽고 라면 물을 끓인다. 도마도 같이 쓴다."],
-		"galley": ["주방", "galley", "냄비에 매운탕을 끓인다. 구이·회도 된다."]}
-	var t: Array = titles.get(_station, ["요리", "galley", ""])
-	var head := Style.header(t[0], t[1], t[2])
+	var titles := {"board": ["도마", "cutting_board"], "burner": ["버너", "burner"], "galley": ["주방", "galley"]}
+	var t: Array = titles.get(_station, ["요리", "galley"])
+	var head := Style.header(t[0], t[1], "", Style.GOLD_DARK)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
@@ -129,12 +127,11 @@ func _rebuild() -> void:
 		row.add_child(Style.icon_rect(f["icon"], 72.0))
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_child(Style.label("%s 만드는 중…" % f["name"], 26, Style.INK, 900))
+		col.add_child(Style.title("%s…" % f["name"], 30, Style.INK))
 		_bar = ProgressBar.new()
 		_bar.show_percentage = false
-		_bar.custom_minimum_size = Vector2(0.0, 18.0)
-		_bar.add_theme_stylebox_override("background", Style.box(Color(Style.INK, 0.15), Color.TRANSPARENT, 0, 9, 0.0))
-		_bar.add_theme_stylebox_override("fill", Style.box(Style.CORAL, Color.TRANSPARENT, 0, 9, 0.0))
+		_bar.custom_minimum_size = Vector2(0.0, 24.0)
+		_bar.add_theme_stylebox_override("fill", Style.box(Style.CORAL, Style.OUTLINE, 2, 6, 0.0))
 		col.add_child(_bar)
 		row.add_child(col)
 		_box.add_child(row)
@@ -142,30 +139,25 @@ func _rebuild() -> void:
 
 	for id in _menu():
 		_box.add_child(_recipe_card(id))
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 8)
-	foot.add_child(Style.keycap("E", 16))
-	foot.add_child(Style.label("또는", 16, Style.INK_SOFT, 600))
-	foot.add_child(Style.keycap("Esc", 16))
-	foot.add_child(Style.label("닫기     먹은 물고기는 팔 수 없다", 16, Style.INK_SOFT, 700))
-	_box.add_child(foot)
+	_box.add_child(Style.key_row([["Esc", "닫기"]]))
 
 
 func _fullness_meter() -> Control:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 2)
 	var stage: int = game.hunger_stage()
-	var txt := "포만감 %d" % int(round(game.fullness))
-	if stage > 0:
-		txt += " · " + game.HUNGER_NAMES[stage]
-	col.add_child(Style.label(txt, 18, Style.CORAL_DARK if stage > 0 else Style.INK_SOFT, 900))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(Style.icon_rect("rice", 40.0))
 	var bar := ProgressBar.new()
 	bar.show_percentage = false
 	bar.value = game.fullness
-	bar.custom_minimum_size = Vector2(180.0, 14.0)
-	bar.add_theme_stylebox_override("background", Style.box(Color(Style.INK, 0.15), Color.TRANSPARENT, 0, 7, 0.0))
-	bar.add_theme_stylebox_override("fill", Style.box(Style.GOLD if stage == 0 else Style.CORAL, Color.TRANSPARENT, 0, 7, 0.0))
-	col.add_child(bar)
+	bar.custom_minimum_size = Vector2(170.0, 20.0)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.add_theme_stylebox_override("fill", Style.box(Style.GOLD if stage == 0 else Style.CORAL, Style.OUTLINE, 2, 6, 0.0))
+	row.add_child(bar)
+	col.add_child(row)
 	return col
 
 
@@ -174,8 +166,8 @@ func _recipe_card(id: String) -> Control:
 	var why: String = game.cook_block(id, _station)
 	var items := _items_for(id)
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", Style.box(Color(1, 1, 1, 0.6 if why == "" else 0.35),
-		Color(Style.INK, 0.18), 2, 14, 10.0))
+	card.add_theme_stylebox_override("panel", Style.slot(Style.SLOT if why == "" else Color("#e6dcc2"),
+		Style.OUTLINE if why == "" else Color(Style.OUTLINE, 0.45), 10.0))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
 	card.add_child(h)
@@ -187,35 +179,33 @@ func _recipe_card(id: String) -> Control:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 2)
 	h.add_child(col)
-	col.add_child(Style.label(f["name"], 24, Style.INK, 900))
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 14)
+	top.add_child(Style.title(f["name"], 26, Style.INK))
 	var gain: float = game.food_value(id, items) if (items.size() == f["fish"]) else 0.0
-	var info := "포만감 +%d" % int(round(gain)) if gain > 0.0 else "포만감 +?"
+	top.add_child(Style.chip("rice", "+%d" % int(round(gain)) if gain > 0.0 else "+?", Style.GOLD_DARK, 18))
 	for b in f["buffs"]:
-		info += "  ·  %s %d분" % [Data.BUFFS[b[0]]["name"], int(b[1] / 60.0)]
-	if id == "sashimi":
-		info += "  ·  ★3 이상이면 신선함"
+		top.add_child(Style.chip(Data.BUFFS[b[0]]["icon"], "%s %d분" % [Data.BUFFS[b[0]]["name"], int(b[1] / 60.0)], Style.MINT_DARK, 16))
 	if f.has("snack"):
-		info += "  ·  가방에 %d개" % game.snacks.get(f["snack"], 0)
-	col.add_child(Style.label(info, 17, Style.INK_SOFT, 700))
+		top.add_child(Style.chip("", "×%d" % game.snacks.get(f["snack"], 0), Style.INK_SOFT, 18))
+	col.add_child(top)
 	if why != "":
-		col.add_child(Style.label(why, 17, Style.CORAL_DARK, 800))
+		col.add_child(Style.label(why, 17, Style.CORAL_DARK, 900))
 	elif f["fish"] == 1:
 		col.add_child(_fish_picker(id, items[0]))
 	elif f["fish"] > 1:
 		var names: Array = []
 		for it in items:
 			names.append("%s %dcm" % [it["name"], int(it["cm"])])
-		col.add_child(Style.label("재료: " + ", ".join(names) + " (싼 것부터)", 16, Style.INK_SOFT, 700))
+		col.add_child(Style.label(", ".join(names), 16, Style.INK_SOFT, 800))
 	var go := Button.new()
 	var rare := _rare(items)
-	go.text = ("정말? 시세 %s원" % _commas(_value(items))) if _confirm == id else "만들기"
+	go.text = ("%s원짜리!" % _commas(_value(items))) if _confirm == id else "요리"
 	go.custom_minimum_size = Vector2(150.0, 52.0)
 	go.disabled = why != ""
-	var top := Style.CORAL if _confirm == id else Style.GOLD
+	var top_c := Style.CORAL if _confirm == id else Style.GOLD
 	var edge := Style.CORAL_DARK if _confirm == id else Style.GOLD_DARK
-	go.add_theme_stylebox_override("normal", Style.button_box(top, edge))
-	go.add_theme_stylebox_override("hover", Style.button_box(top.lightened(0.15), edge))
-	go.add_theme_stylebox_override("pressed", Style.button_box(edge, edge.darkened(0.3), true))
+	Style.paint_button(go, top_c, edge)
 	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	go.pressed.connect(func() -> void:
 		if rare and _confirm != id:
@@ -238,7 +228,7 @@ func _fish_picker(id: String, current: Dictionary) -> Control:
 			for v in Data.VARIANTS:
 				if v[0] == it["variant"]:
 					tag = v[1] + " "
-		opt.add_item("%s%s %dcm  ·  시세 %s원" % [tag, it["name"], int(it["cm"]), _commas(game.sale_price(it))], i)
+		opt.add_item("%s%s %dcm    %s원" % [tag, it["name"], int(it["cm"]), _commas(game.sale_price(it))], i)
 		if it == current:
 			opt.select(i)
 	opt.item_selected.connect(func(i: int) -> void:
@@ -287,14 +277,14 @@ func _result_card() -> Control:
 	row.add_child(Style.icon_rect(_result["icon"], 96.0))
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_child(Style.label("%s — 맛있다!" % _result["name"], 30, Style.INK, 900))
-	col.add_child(Style.label("포만감 +%d" % int(round(_result["gain"])), 24, Style.SEA_DARK, 900))
+	col.add_child(Style.title("맛있다!", 40, Style.INK))
+	col.add_child(Style.chip("rice", "+%d" % int(round(_result["gain"])), Style.GOLD_DARK, 26))
 	var chips := HBoxContainer.new()
 	chips.add_theme_constant_override("separation", 8)
 	for b in _result["buffs"]:
 		var chip := PanelContainer.new()
-		chip.add_theme_stylebox_override("panel", Style.box(Style.MINT, Color.TRANSPARENT, 0, 10, 6.0))
-		chip.add_child(Style.label("%s · %s" % [Data.BUFFS[b]["name"], Data.BUFFS[b]["desc"]], 16, Color.WHITE, 900))
+		chip.add_theme_stylebox_override("panel", Style.box(Style.MINT, Style.OUTLINE, 2, 8, 6.0))
+		chip.add_child(Style.label("%s  %s" % [Data.BUFFS[b]["name"], Data.BUFFS[b]["desc"]], 16, Color.WHITE, 900))
 		chips.add_child(chip)
 	col.add_child(chips)
 	row.add_child(col)

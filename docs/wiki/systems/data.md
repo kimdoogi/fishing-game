@@ -203,7 +203,7 @@ DEX_REWARDS = [[10, 1000], [20, 3000], [30, 8000], [40, 20000], [-1, 50000]]   #
 | 업그레이드 | `level(key)`, `max_level(key)` (=3), `next_price(key)` (만렙이면 −1), `buy(key)` | 돈 차감, 단계 +1, `changed` |
 | 배 | `boat_tier()` (배 없으면 0), `hold_capacity()` = (배의 `hold` 또는 5) + 6·hold 단계, `fuel_max()` = 배 연료 + 3·tank 단계 (노 배·무배 0), `stamina_max()` | |
 | 배 | `can_buy_boat(id)` = 등급이 지금보다 높고 돈이 충분, `buy_boat(id)` → 돈 차감, `boat = id`, 연료·체력 가득, `changed` (Main이 배를 교체) | |
-| 구역 | `zone_block(zone)` → `""` 또는 이유: `"이 배로는 <구역>에 못 간다 — <배> 이상 필요"` / `"<구역>에 들어가려면 선체 보강 N단계가 필요하다"` | |
+| 구역 | `zone_block(zone)` → `""` 또는 이유: `"<배> 이상 필요"` / `"선체 보강 N단계 필요"`(배에 내장된 단계도 포함한 총 단계) | |
 | 연료 | `refuel()` → `[분, 원]`: 체력 가득, 연료는 살 수 있는 만큼(`ceil(분·30)`원) | 정박 순간 Main이 호출 |
 | 견인 | `tow_fee()` = `max(100, round(hold_value·0.25))`, `pay_tow()` → 지갑 먼저, 모자라면 싼 물고기부터 어창에서 뺌, 연료 ≥ 25%·체력 가득 | [boats.md §4](boats.md#4-구조-요청-견인) |
 | 도감 | `record(fish, cm, variant)` → `{new, record, new_variant, prize}`: 횟수·최대 크기·변종 갱신, 처음 잡은 종이면 `DEX_REWARDS` 임계값을 넘은 상금을 바로 지급. `caught(id)`, `variants_caught()` | 낚시 착지 순간 |

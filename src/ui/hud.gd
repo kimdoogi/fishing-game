@@ -75,7 +75,6 @@ func _ready() -> void:
 	_build_prompt()
 	_build_banner()
 	_build_card()
-	_build_keys()
 	_build_hold_panel()
 
 
@@ -89,13 +88,13 @@ func _build_wallet() -> void:
 	row.add_theme_constant_override("separation", 10)
 	pill.add_child(row)
 	row.add_child(Style.icon_rect("coin", 40.0))
-	_money = Style.hud_label("0", 28, Style.GOLD, 900)
+	_money = Style.hud_title("0", 30, Style.GOLD)
 	row.add_child(_money)
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(14.0, 0.0)
 	row.add_child(gap)
 	row.add_child(Style.icon_rect("cooler", 40.0))
-	_hold = Style.hud_label("0/8", 26, Color.WHITE, 900)
+	_hold = Style.hud_title("0/8", 28, Color.WHITE)
 	row.add_child(_hold)
 	var gap2 := Control.new()
 	gap2.custom_minimum_size = Vector2(14.0, 0.0)
@@ -106,17 +105,17 @@ func _build_wallet() -> void:
 	fcol.add_theme_constant_override("separation", 0)
 	fcol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(fcol)
-	_full_label = Style.hud_label("포만감", 14, Color(1, 1, 1, 0.85), 800)
+	_full_label = Style.hud_label("", 14, Color("#ffb08a"), 900)
 	fcol.add_child(_full_label)
 	_full_bar = ProgressBar.new()
 	_full_bar.show_percentage = false
-	_full_bar.custom_minimum_size = Vector2(110.0, 12.0)
-	_full_bar.add_theme_stylebox_override("background", Style.box(Color(1, 1, 1, 0.18), Color.TRANSPARENT, 0, 6, 0.0))
-	_full_fill = Style.box(Style.GOLD, Color.TRANSPARENT, 0, 6, 0.0)
+	_full_bar.custom_minimum_size = Vector2(96.0, 14.0)
+	_full_bar.add_theme_stylebox_override("background", Style.box(Color(0, 0, 0, 0.55), Color(0.02, 0.04, 0.08), 2, 5, 0.0))
+	_full_fill = Style.box(Style.GOLD, Color(0.02, 0.04, 0.08), 2, 5, 0.0)
 	_full_bar.add_theme_stylebox_override("fill", _full_fill)
 	fcol.add_child(_full_bar)
 	row.add_child(Style.icon_rect("kimbap", 34.0))
-	_snack_label = Style.hud_label("1", 22, Color.WHITE, 900)
+	_snack_label = Style.hud_title("1", 24, Color.WHITE)
 	row.add_child(_snack_label)
 	# Active buffs under the wallet.
 	_buff_row = HBoxContainer.new()
@@ -163,8 +162,9 @@ func _build_minimap() -> void:
 	_mini.round_frame = true
 	_mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mask.add_child(_mini)
-	_place = _corner_label(22, 262.0, 292.0, Color.WHITE, 900)
-	_status = _corner_label(17, 292.0, 316.0, Color(1, 1, 1, 0.85), 700)
+	_place = _corner_label(24, 262.0, 296.0, Color.WHITE, 900)
+	_place.add_theme_font_override("font", Style.display())
+	_status = _corner_label(17, 296.0, 320.0, Color(1, 1, 1, 0.85), 800)
 
 
 func _corner_label(fs: int, top: float, bottom: float, color: Color, weight: int) -> Label:
@@ -205,10 +205,10 @@ func _build_prompt() -> void:
 	_toast.add_theme_stylebox_override("panel", Style.glass(12.0))
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(_toast)
-	_toast_label = Style.hud_label("", 24, CREAM, 800)
+	_toast_label = Style.hud_title("", 26, CREAM)
 	_toast.add_child(_toast_label)
 
-	_bite = Style.hud_label("!", 130, AMBER, 900)
+	_bite = Style.hud_title("!", 140, AMBER)
 	_bite.set_anchors_preset(Control.PRESET_CENTER)
 	_bite.offset_left = -100.0
 	_bite.offset_right = 100.0
@@ -229,7 +229,7 @@ func _build_banner() -> void:
 	_banner.alignment = BoxContainer.ALIGNMENT_CENTER
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_banner)
-	_banner_title = Style.hud_label("", 60, CREAM, 900)
+	_banner_title = Style.hud_title("", 64, CREAM)
 	_banner_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.add_child(_banner_title)
 	_banner_sub = Style.hud_label("", 22, Color(1, 1, 1, 0.9), 700)
@@ -244,17 +244,17 @@ func _build_card() -> void:
 	_card.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
 	_card.offset_left = -440.0
 	_card.offset_right = -40.0
-	_card.offset_top = -120.0
+	_card.offset_top = -90.0
 	_card.offset_bottom = 330.0
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_card)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)
 	_card.add_child(col)
-	_card_badge = Style.label("", 20, Style.CORAL, 900)
+	_card_badge = Style.title("", 26, Style.CORAL, 0)
 	col.add_child(_card_badge)
 	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", Style.box(Color("#cfe9f2"), Style.INK, 3, 14, 6.0))
+	frame.add_theme_stylebox_override("panel", Style.box(Color("#bfe3ef"), Style.OUTLINE, 3, 10, 6.0))
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(frame)
 	_card_pic = TextureRect.new()
@@ -262,39 +262,22 @@ func _build_card() -> void:
 	_card_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_card_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	frame.add_child(_card_pic)
-	_card_title = Style.label("", 36, Style.INK, 900)
+	_card_title = Style.title("", 40, Style.INK)
 	col.add_child(_card_title)
 	_card_stars = HBoxContainer.new()
 	_card_stars.add_theme_constant_override("separation", 2)
 	col.add_child(_card_stars)
-	_card_price = Style.label("", 22, Style.GOLD_DARK, 900)
-	col.add_child(_card_price)
+	var price_row := HBoxContainer.new()
+	price_row.add_theme_constant_override("separation", 6)
+	price_row.add_child(Style.icon_rect("coin", 34.0))
+	_card_price = Style.title("", 30, Style.GOLD_DARK)
+	price_row.add_child(_card_price)
+	col.add_child(price_row)
 	_card_desc = Style.label("", 17, Style.INK_SOFT, 600)
 	_card_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_card_desc.custom_minimum_size = Vector2(340.0, 0.0)
 	col.add_child(_card_desc)
-	var keys := HBoxContainer.new()
-	keys.add_theme_constant_override("separation", 8)
-	keys.add_child(Style.keycap("E", 16))
-	keys.add_child(Style.label("어창에 넣기   ", 17, Style.INK, 800))
-	keys.add_child(Style.keycap("우클릭", 16))
-	keys.add_child(Style.label("놓아주기", 17, Style.INK, 800))
-	col.add_child(keys)
 	_card.visible = false
-
-
-func _build_keys() -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	row.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	row.offset_left = 22.0
-	row.offset_top = -52.0
-	row.offset_bottom = -20.0
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(row)
-	for pair in [["M", "해도"], ["Tab", "도감"], ["Q", "낚싯대"]]:
-		row.add_child(Style.keycap(pair[0], 16))
-		row.add_child(Style.hud_label(pair[1] + "   ", 17, Color(1, 1, 1, 0.85), 700))
 
 
 ## The list beside the live-well while you lean over it.
@@ -304,8 +287,8 @@ func _build_hold_panel() -> void:
 	_hold_panel.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
 	_hold_panel.offset_left = -470.0
 	_hold_panel.offset_right = -36.0
-	_hold_panel.offset_top = -300.0
-	_hold_panel.offset_bottom = 300.0
+	_hold_panel.offset_top = -100.0
+	_hold_panel.offset_bottom = 380.0
 	_hold_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hold_panel)
 	var col := VBoxContainer.new()
@@ -314,18 +297,18 @@ func _build_hold_panel() -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
 	head.add_child(Style.icon_rect("cooler", 48.0))
-	_hold_title = Style.label("어창", 30, Style.INK, 900)
+	_hold_title = Style.title("어창", 32, Style.INK)
 	head.add_child(_hold_title)
 	col.add_child(head)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(400.0, 440.0)
+	scroll.custom_minimum_size = Vector2(400.0, 330.0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(scroll)
 	_hold_list = VBoxContainer.new()
 	_hold_list.add_theme_constant_override("separation", 4)
 	scroll.add_child(_hold_list)
-	_hold_total = Style.label("", 24, Style.GOLD_DARK, 900)
+	_hold_total = Style.title("", 28, Style.GOLD_DARK)
 	col.add_child(_hold_total)
 	_hold_panel.visible = false
 
@@ -337,9 +320,9 @@ func _fill_hold() -> void:
 	_hold_key = key
 	for c in _hold_list.get_children():
 		c.queue_free()
-	_hold_title.text = "어창  %d / %d" % [game.hold.size(), game.hold_capacity()]
+	_hold_title.text = "%d / %d" % [game.hold.size(), game.hold_capacity()]
 	if game.hold.is_empty():
-		_hold_list.add_child(Style.label("텅 비었다. 물고기가 한 마리도 없다.", 19, Style.INK_SOFT, 700))
+		_hold_list.add_child(Style.label("텅 비었다", 20, Style.INK_SOFT, 800))
 	for it in game.hold:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
@@ -363,7 +346,7 @@ func _fill_hold() -> void:
 		pr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(pr)
 		_hold_list.add_child(row)
-	_hold_total.text = "모두 팔면 약 %s원" % _commas(game.hold_value())
+	_hold_total.text = "%s원" % _commas(game.hold_value())
 
 
 static func _variant_tint(r: CanvasItem, variant: String) -> void:
@@ -429,8 +412,8 @@ func _update_hunger() -> void:
 	var stage: int = game.hunger_stage()
 	_full_bar.value = game.fullness
 	_full_fill.bg_color = Style.GOLD if stage == 0 else (Color("#ff9a3c") if stage == 1 else RED)
-	_full_label.text = "포만감 %d" % int(round(game.fullness)) if stage == 0 else game.HUNGER_NAMES[stage]
-	_full_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.85) if stage == 0 else Color("#ffb08a"))
+	_full_label.text = "" if stage == 0 else game.HUNGER_NAMES[stage]
+	_full_label.visible = stage > 0
 	_snack_label.text = str(game.snacks.get("kimbap", 0))
 	var want: float = [0.0, 0.0, 0.75, 0.95][stage]
 	var pulse := 0.85 + 0.15 * sin(_t * 2.4)
@@ -459,7 +442,7 @@ func _process(dt: float) -> void:
 	_hold.add_theme_color_override("font_color", RED if game.hold.size() >= game.hold_capacity() else Color.WHITE)
 	if hint_text != _prompt_text:
 		_prompt_text = hint_text
-		Style.prompt_into(_prompt, hint_text, 22)
+		Style.prompt_into(_prompt, hint_text, 24)
 	_toast.visible = message_text != ""
 	_toast_label.text = message_text
 	_mini.boat = boat
@@ -472,20 +455,13 @@ func _process(dt: float) -> void:
 	_banner_t = maxf(0.0, _banner_t - dt)
 	_banner.modulate.a = clampf(minf(_banner_t, 4.0 - _banner_t) * 1.5, 0.0, 1.0)
 	var st := ""
-	if player.aboard and boat.rowing:
-		st = "나룻배"
-	elif player.aboard:
-		if boat.engine == BoatScript.EngineState.STARTING:
-			st = "시동 거는 중…"
-		elif boat.running():
-			st = "%s · %.1f노트" % [boat.gear_name(), boat.knots()]
-		else:
-			st = "엔진 꺼짐"
 	if player.aboard and boat.has_boat():
 		if boat.rowing:
-			st += "  ·  체력 %.1f/%.0f분" % [game.stamina, game.stamina_max()]
+			st = "체력 %d분" % int(ceil(game.stamina))
 		else:
-			st += "  ·  연료 %.1f/%.0f분" % [game.fuel, game.fuel_max()]
+			st = "연료 %d분" % int(ceil(game.fuel))
+			if boat.running():
+				st = "%.1f노트    " % boat.knots() + st
 	_status.text = st
 	_hold_panel.visible = peek_open
 	if peek_open:
@@ -506,13 +482,15 @@ func _process(dt: float) -> void:
 
 func _fill_card(c: Dictionary) -> void:
 	var vname: String = Data.variant(c.get("variant", "normal"))[1]
-	var badge := "NEW! 도감 등록" if c["new"] else ("최고 기록 갱신!" if c["record"] else "낚았다!")
+	var badge := "첫 포획!" if c["new"] else ("신기록!" if c["record"] else "")
 	if c.get("new_variant", false):
-		badge = "%s 변종 첫 포획!" % vname
+		badge = "%s 첫 포획!" % vname
 	if c.get("prize", 0) > 0:
-		badge += "  도감 보상 +%s원" % _commas(c["prize"])
+		badge += "  +%s원" % _commas(c["prize"])
+	_card_badge.visible = badge != ""
 	_card_badge.text = badge
 	_card_title.text = ("%s %s  %dcm" % [vname, c["name"], int(c["cm"])]).strip_edges()
+	_card_title.add_theme_color_override("font_color", Style.GOLD_DARK if c.get("variant", "") == "gold" else Style.INK)
 	var f: Dictionary = Data.FISH[0]
 	for x in Data.FISH:
 		if x["name"] == c["name"]:
@@ -528,7 +506,7 @@ func _fill_card(c: Dictionary) -> void:
 		if i >= stars:
 			star.modulate = Color(0, 0, 0, 0.18)
 		_card_stars.add_child(star)
-	_card_price.text = "시장가 약 %s원" % _commas(c["price"])
+	_card_price.text = "%s원" % _commas(c["price"])
 	_card_desc.text = c["desc"]
 
 
@@ -544,10 +522,10 @@ static func _commas(n: int) -> String:
 ## Custom-drawn gauges: crosshair and cast power, fight panel, helm panel.
 class Overlay extends Control:
 	var hud
-	var _compass_back := Style.box(Style.GLASS, Color(Style.CREAM, 0.35), 1, 10, 0.0)
+	var _compass_back := Style.glass(0.0)
 
-	func _text(at: Vector2, text: String, fs: int, color: Color, center := false, weight := 800) -> void:
-		var font := Style.font(weight)
+	func _text(at: Vector2, text: String, fs: int, color: Color, center := false, weight := 800, big := false) -> void:
+		var font := Style.display() if big else Style.font(weight)
 		var p := at
 		if center:
 			p.x -= font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x * 0.5
@@ -559,6 +537,20 @@ class Overlay extends Control:
 		if frac > 0.0:
 			var w := maxf(r.size.y, r.size.x * clampf(frac, 0.0, 1.0))
 			draw_style_box(Style.box(col, Color.TRANSPARENT, 0, int(r.size.y * 0.5), 0.0), Rect2(r.position, Vector2(w, r.size.y)))
+
+	## A row of small keycaps with a word after each: [["R", "시동"], ...].
+	func _keys(at: Vector2, pairs: Array) -> void:
+		var fnt := Style.display()
+		var kx := at.x
+		for k in pairs:
+			var kw := fnt.get_string_size(k[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 16.0
+			var kr := Rect2(kx, at.y - 18.0, kw, 26.0)
+			draw_style_box(Style.box(Style.OUTLINE, Color.TRANSPARENT, 0, 6, 0.0), Rect2(kr.position + Vector2(0, 3), kr.size))
+			draw_style_box(Style.box(Style.CREAM, Style.OUTLINE, 2, 6, 0.0), kr)
+			draw_string(fnt, kr.position + Vector2(8.0, 20.0), k[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Style.OUTLINE)
+			var lw := Style.font(800).get_string_size(k[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			_text(Vector2(kx + kw + 6.0, at.y + 1.0), k[1], 16, Color(1, 1, 1, 0.88), false, 800)
+			kx += kw + lw + 20.0
 
 	func _draw() -> void:
 		var f = hud.fishing
@@ -574,7 +566,7 @@ class Overlay extends Control:
 			var col: Color = GREEN if f.cast_ok else RED
 			draw_arc(c, 34.0, 0.0, TAU, 64, Color(0, 0, 0, 0.35), 9.0, true)
 			draw_arc(c, 34.0, -PI * 0.5, -PI * 0.5 + TAU * f.charge, 64, col, 7.0, true)
-			_text(c + Vector2(0, 66.0), "%dm" % int(f.cast_dist), 22, col, true, 900)
+			_text(c + Vector2(0, 70.0), "%dm" % int(f.cast_dist), 26, col, true, 900, true)
 		if f.state == FishingScript.State.FIGHT:
 			_draw_fight(f)
 		if hud.player.at_helm:
@@ -582,7 +574,7 @@ class Overlay extends Control:
 
 	func _draw_compass(bearing: float) -> void:
 		var middle := size.x * 0.5
-		var half_width := minf(size.x * 0.2, 300.0)
+		var half_width := minf(size.x * 0.15, 230.0)
 		var pixels_per_degree := (half_width - 22.0) / 60.0
 		draw_style_box(_compass_back, Rect2(middle - half_width, 12, half_width * 2.0, 39))
 		# Use continuous angles for placement, wrapped angles for the printed scale.
@@ -596,136 +588,108 @@ class Overlay extends Control:
 				var label := str(MapView.COMPASS_POINTS[floori(degrees / 45.0)]) if is_point else str(degrees)
 				_text(Vector2(x, 34.0), label, 19 if is_point else 15, AMBER if degrees == 0 else CREAM, true)
 		draw_colored_polygon(PackedVector2Array([Vector2(middle, 45), Vector2(middle - 5, 53), Vector2(middle + 5, 53)]), AMBER)
-		var nearest := posmod(roundi(bearing / 45.0), 8)
-		_text(Vector2(middle, 74.0), "%s  %03d°" % [MapView.COMPASS_POINTS[nearest], posmod(roundi(bearing), 360)], 20, CREAM, true, 900)
 
+	## The fight, console-QTE style: no panel, no sentences. Tension is an arc
+	## round the crosshair, the fish's strength a thin arc inside it, and one
+	## button at a time tells you what to press.
 	func _draw_fight(f) -> void:
-		var w := 600.0
-		var r := Rect2(Vector2((size.x - w) * 0.5, 96.0), Vector2(w, 168.0))
-		draw_style_box(Style.glass(0.0), r)
-		var x0 := r.position.x + 28.0
-		var bw := w - 56.0
-		var y := r.position.y + 40.0
+		var c := size * 0.5
+		var t := Time.get_ticks_msec() * 0.001
 		var tired: bool = f.stamina <= 0.0
-		_text(Vector2(r.position.x + w * 0.5, y), "걸렸다! — %s" % f.heft, 26, Color.WHITE, true, 900)
-		_text(Vector2(r.position.x + w - 70.0, y), "%dm" % int(f.dist), 20, Color(1, 1, 1, 0.75), false, 800)
-		# Tension, with the safe band marked.
-		y += 18.0
-		var tr := Rect2(x0, y, bw, 26.0)
-		draw_style_box(Style.box(Color(0, 0, 0, 0.45), Color(1, 1, 1, 0.25), 2, 13, 0.0), tr)
-		var g0 := x0 + bw * FishingScript.GREEN_LO
-		var g1 := x0 + bw * FishingScript.GREEN_HI
-		draw_style_box(Style.box(Color(GREEN, 0.45), Color.TRANSPARENT, 0, 8, 0.0), Rect2(g0, y + 4.0, g1 - g0, 18.0))
-		draw_style_box(Style.box(Color(RED, 0.55), Color.TRANSPARENT, 0, 8, 0.0), Rect2(x0 + bw * 0.92, y + 4.0, bw * 0.08 - 4.0, 18.0))
+		var snap: bool = f.tension > 0.88
+		# Tension arc: 240 degrees, open at the bottom.
+		var a0 := PI * 0.5 + PI / 6.0
+		var span := PI * 4.0 / 3.0
+		var rad := 78.0
+		var shake := Vector2(sin(t * 53.0), cos(t * 47.0)) * 3.0 if snap else Vector2.ZERO
+		var cc := c + shake
+		draw_arc(cc, rad, a0, a0 + span, 64, Color(0.02, 0.04, 0.08, 0.75), 16.0, true)
+		draw_arc(cc, rad, a0 + span * FishingScript.GREEN_LO, a0 + span * FishingScript.GREEN_HI, 32, Color(GREEN, 0.35), 10.0, true)
+		draw_arc(cc, rad, a0 + span * 0.92, a0 + span, 12, Color(RED, 0.5), 10.0, true)
 		var tc: Color = GREEN
 		if f.tension > FishingScript.GREEN_HI:
 			tc = RED if f.tension > 0.92 else AMBER
 		elif f.tension < FishingScript.GREEN_LO:
 			tc = Color(0.65, 0.8, 0.95)
-		var tx := x0 + bw * clampf(f.tension, 0.0, 1.0)
-		var wobble := (sin(Time.get_ticks_msec() * 0.06) * 3.0) if f.tension > 0.88 else 0.0
-		draw_style_box(Style.box(tc, Color.WHITE, 3, 6, 0.0), Rect2(tx - 7.0 + wobble, y - 7.0, 14.0, 40.0))
-		_text(Vector2(x0, y - 10.0), "장력", 16, Color(1, 1, 1, 0.8), false, 800)
-		# The fish's strength.
-		y += 44.0
-		_bar(Rect2(x0 + 34.0, y, bw - 34.0, 14.0), f.stamina, Color("#ff9a3c"))
-		var fish_icon := Style.icon("fish_school")
-		if fish_icon:
-			draw_texture_rect(fish_icon, Rect2(x0 - 4.0, y - 10.0, 34.0, 34.0), false)
-		# Short status line under the bars.
-		y += 46.0
-		var line: String = "지쳤다! 끌어올려라" if tired else ("%s쪽으로 달린다!" % ("오른" if f.pull_dir > 0 else "왼"))
-		if f.tension > 0.88:
-			line = "줄이 끊어진다!"
-		_text(Vector2(r.position.x + w * 0.5, y), line, 22, RED if f.tension > 0.88 else (GREEN if tired else (AMBER if f.dashing else Color.WHITE)), true, 900)
-		_draw_rhythm(f, tired)
-		# Big chevrons on the side the fish is running to.
-		if not tired:
-			var side := 1.0 if f.pull_dir > 0 else -1.0
-			var a := (0.55 + 0.45 * absf(sin(Time.get_ticks_msec() * 0.008))) if f.dashing else 0.5
-			for k in 3:
-				var ax := size.x * 0.5 + side * (300.0 + k * 34.0)
-				var ay := size.y * 0.5
-				var s := 30.0
-				var pts := PackedVector2Array([Vector2(ax + side * s, ay), Vector2(ax - side * s * 0.2, ay - s), Vector2(ax - side * s * 0.2, ay + s)])
-				draw_colored_polygon(pts, Color(AMBER, a * (1.0 - k * 0.25)))
-
-	## One keycap: cream cap with an ink rim and a darker base; lit caps glow gold.
-	func _key(r: Rect2, letter: String, lit: bool, hot: float, fs := 40, tint := Color.TRANSPARENT) -> void:
-		var top := Color("#fff6df")
-		if lit:
-			top = GOLD_LIT
-		if tint.a > 0.0:
-			top = tint
-		var lift := 6.0 * (1.0 - hot)
-		draw_style_box(Style.box(Color("#1b2a3d"), Color.TRANSPARENT, 0, 12, 0.0), Rect2(r.position + Vector2(0, 6), r.size))
-		var cap := Rect2(r.position + Vector2(0, 6.0 - lift), r.size)
-		draw_style_box(Style.box(top, Color("#1b2a3d"), 4, 12, 0.0), cap)
-		_text(cap.get_center() + Vector2(0, fs * 0.36), letter, fs, Color("#1b2a3d"), true, 900)
-
-	## The rhythm lane under the crosshair: AAAAA / DDDDD to mash against the run,
-	## and S held to reel ("꾸욱"); one big S when the fish is spent.
-	func _draw_rhythm(f, tired: bool) -> void:
-		var t := Time.get_ticks_msec() * 0.001
-		var cx := size.x * 0.5
-		var cy := size.y * 0.5 + 150.0
-		if f.tension > 0.88:
-			# Let go before the line snaps.
-			draw_style_box(Style.glass(0.0), Rect2(cx - 190.0, cy - 64.0, 380.0, 180.0))
-			var blink := 0.6 + 0.4 * absf(sin(t * 12.0))
-			_key(Rect2(cx - 48.0, cy - 40.0, 96.0, 84.0), "S", false, 0.0, 52, Color(RED, blink))
-			_text(Vector2(cx, cy + 86.0), "떼!  줄이 끊어진다", 30, RED, true, 900)
+		var tf := clampf(f.tension, 0.0, 1.0)
+		if tf > 0.01:
+			draw_arc(cc, rad, a0, a0 + span * tf, 64, tc, 10.0, true)
+		var tip := cc + Vector2(cos(a0 + span * tf), sin(a0 + span * tf)) * rad
+		draw_circle(tip, 9.0, Style.OUTLINE)
+		draw_circle(tip, 6.0, Color.WHITE)
+		# The fish's strength, inside.
+		if f.stamina > 0.0:
+			draw_arc(cc, rad - 17.0, a0, a0 + span, 48, Color(0.02, 0.04, 0.08, 0.6), 6.0, true)
+			draw_arc(cc, rad - 17.0, a0, a0 + span * clampf(f.stamina, 0.0, 1.0), 48, Color("#ff9a3c"), 4.0, true)
+		_text(c + Vector2(0, rad + 30.0), "%dm" % int(f.dist), 20, Color(1, 1, 1, 0.85), true, 900)
+		if snap:
+			# Let go before it snaps: a red S, blinking.
+			var blink := absf(sin(t * 12.0))
+			_button(c + Vector2(0, 190.0) + shake * 2.0, 50.0, "S", false, Color(RED, 0.7 + 0.3 * blink))
+			_text(c + Vector2(0, 268.0), "떼!", 34, RED, true, 900)
 			return
 		if tired:
-			draw_style_box(Style.glass(0.0), Rect2(cx - 200.0, cy - 110.0, 400.0, 250.0))
-			var size_k := 1.0 + 0.06 * sin(t * 8.0)
-			var kw := 120.0 * size_k
-			_key(Rect2(cx - kw * 0.5, cy - 50.0, kw, 100.0), "S", f.reeling, 1.0 if f.reeling else 0.0, 64)
-			_text(Vector2(cx, cy + 96.0), "꾸~욱!  끌어올려라", 32, GREEN, true, 900)
-			# How far it still is: a ring around the cap fills as it comes in.
+			# Spent: one big S, hold it; the ring fills as the fish comes in.
 			var frac: float = clampf(1.0 - f.dist / maxf(f.cast_dist, 8.0), 0.0, 1.0)
-			draw_arc(Vector2(cx, cy + 3.0), 92.0, -PI * 0.5, -PI * 0.5 + TAU * frac, 48, GREEN, 8.0, true)
+			var p := c + Vector2(0, 190.0)
+			var pulse := 1.0 + (0.0 if f.reeling else 0.07 * sin(t * 9.0))
+			_button(p, 52.0 * pulse, "S", f.reeling)
+			draw_arc(p, 70.0, 0.0, TAU, 48, Color(0.02, 0.04, 0.08, 0.7), 12.0, true)
+			draw_arc(p, 70.0, -PI * 0.5, -PI * 0.5 + TAU * frac, 48, GREEN, 8.0, true)
+			_text(p + Vector2(0, 108.0), "꾸욱", 28, GREEN, true, 900)
 			return
-		# Five caps of the key to mash; they light up as you tap and refill.
+		# Running: one A or D on the side to lean to, mashed.
 		var letter: String = "A" if f.pull_dir > 0 else "D"
-		var n := 5
-		var kw2 := 74.0
-		var gap := 14.0
-		var total := n * kw2 + (n - 1) * gap
-		var x := cx - total * 0.5
-		draw_style_box(Style.glass(0.0), Rect2(x - 30.0, cy - 96.0, total + 190.0, 196.0))
-		var lit: int = f.combo % n
-		var full: bool = f.combo > 0 and lit == 0
-		var shake: float = (sin(t * 40.0) * 3.0) if f.dashing else 0.0
-		for i in n:
-			var on: bool = full or i < lit
-			var hot: float = 1.0 if (on and f.tap_t < 0.12 and i == (lit - 1 if lit > 0 else n - 1)) else 0.0
-			var tint: Color = Color(RED, 0.9) if f.miss_t > 0.0 else Color.TRANSPARENT
-			_key(Rect2(x + i * (kw2 + gap) + shake, cy - 34.0, kw2, 72.0), letter, on, hot, 40, tint)
-		var arrow := "◀ " if letter == "A" else ""
-		var arrow2 := " ▶" if letter == "D" else ""
-		var hype: String = ("  ×%d" % f.combo) if f.combo >= 5 else ""
-		_text(Vector2(cx, cy - 54.0), "%s%s 연타!%s%s" % [arrow, letter, hype, arrow2], 30, AMBER if f.dashing else Color.WHITE, true, 900)
-		# Reel hint to the side: S held = 꾸욱.
-		var sx := cx + total * 0.5 + 60.0
-		_key(Rect2(sx, cy - 30.0, 64.0, 60.0), "S", f.reeling, 1.0 if f.reeling else 0.0, 34)
-		_text(Vector2(sx + 32.0, cy + 62.0), "꾸욱 = 감기", 18, Color(1, 1, 1, 0.85), true, 800)
+		var side := -1.0 if letter == "A" else 1.0
+		var p2 := c + Vector2(side * 190.0, 30.0)
+		var hot: bool = f.tap_t < 0.09
+		var miss: bool = f.miss_t > 0.0
+		var jit := Vector2(sin(t * 61.0), cos(t * 57.0)) * (5.0 if f.dashing else 2.0)
+		# Mash cue: rings that keep bursting out of the button.
+		for k in 2:
+			var ph := fposmod(t * 3.2 + k * 0.5, 1.0)
+			draw_arc(p2, 48.0 + ph * 34.0, 0.0, TAU, 40, Color(AMBER if f.dashing else Color.WHITE, (1.0 - ph) * 0.6), 4.0, true)
+		_button(p2 + jit, 46.0, letter, hot, Color(RED, 0.95) if miss else Color.TRANSPARENT)
+		if f.combo >= 3:
+			_text(p2 + Vector2(0, 86.0), "×%d" % f.combo, 26 + mini(f.combo, 20), AMBER, true, 900)
+		# Reel button, small, below the crosshair: hold to wind.
+		var ps := c + Vector2(0, 175.0)
+		_button(ps, 30.0, "S", f.reeling)
+		if f.reeling:
+			draw_arc(ps, 40.0, 0.0, TAU, 32, Color(GREEN, 0.9), 5.0, true)
+
+	## A round button glyph, console-prompt style: cream face, dark rim, a darker
+	## base it sinks into when pressed.
+	func _button(p: Vector2, r: float, letter: String, pressed: bool, tint := Color.TRANSPARENT) -> void:
+		var depth := r * 0.16
+		var lift := 0.0 if pressed else depth
+		draw_circle(p + Vector2(0, depth), r + 4.0, Style.OUTLINE)
+		var face := Style.CREAM
+		if pressed:
+			face = GOLD_LIT
+		if tint.a > 0.0:
+			face = tint
+		var q := p + Vector2(0, depth - lift)
+		draw_circle(q, r + 4.0, Style.OUTLINE)
+		draw_circle(q, r, face)
+		draw_circle(q + Vector2(0, -r * 0.35), r * 0.55, Color(1, 1, 1, 0.18))
+		var fnt := Style.display()
+		var fs := int(r * 1.15)
+		var w := fnt.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(fnt, q + Vector2(-w * 0.5, fs * 0.36), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Style.OUTLINE)
 
 	func _draw_oars(b) -> void:
 		var g = hud.game
-		var r := Rect2(Vector2(size.x - 420.0, size.y - 220.0), Vector2(390.0, 182.0))
+		var r := Rect2(Vector2(size.x - 400.0, size.y - 170.0), Vector2(370.0, 132.0))
 		draw_style_box(Style.glass(0.0), r)
 		var x := r.position.x + 22.0
-		var y := r.position.y + 42.0
-		_text(Vector2(x, y), "노 젓는 중", 24, Color.WHITE, false, 900)
-		_text(Vector2(x + 200.0, y), "%.1f 노트" % absf(b.knots()), 22, Color(1, 1, 1, 0.85), false, 800)
-		y += 22.0
+		var y := r.position.y + 46.0
+		_text(Vector2(x, y), "%.1f" % absf(b.knots()), 40, Color.WHITE, false, 900, true)
+		_text(Vector2(x + 86.0, y), "노트", 18, Color(1, 1, 1, 0.7), false, 800)
+		y += 20.0
 		var frac: float = g.stamina / maxf(g.stamina_max(), 0.01)
 		_bar(Rect2(x, y, r.size.x - 44.0, 16.0), frac, GREEN if frac > 0.3 else (AMBER if frac > 0.1 else RED))
-		y += 40.0
-		_text(Vector2(x, y), "체력 %.1f / %.0f분  (쉬면 회복)" % [g.stamina, g.stamina_max()], 18, Color(1, 1, 1, 0.85), false, 700)
-		y += 36.0
-		_text(Vector2(x, y), "W/S 노 젓기 (누르고 있기)   A/D 방향   E 놓기", 16, Color(1, 1, 1, 0.75), false, 700)
+		_keys(Vector2(x, y + 50.0), [["W/S", "젓기"], ["A/D", "방향"], ["E", "놓기"]])
 
 	func _draw_helm(b) -> void:
 		if b.rowing:
@@ -736,7 +700,7 @@ class Overlay extends Control:
 		draw_style_box(Style.glass(0.0), r)
 		var ff: float = g.fuel / maxf(g.fuel_max(), 0.01)
 		_bar(Rect2(r.position.x + 22.0, r.end.y - 26.0, r.size.x - 120.0, 12.0), ff, GREEN if ff > 0.3 else (AMBER if ff > 0.12 else RED))
-		_text(Vector2(r.end.x - 92.0, r.end.y - 14.0), "%.1f분" % g.fuel, 16, Color(1, 1, 1, 0.85), false, 800)
+		_text(Vector2(r.end.x - 92.0, r.end.y - 14.0), "%d분" % int(ceil(g.fuel)), 18, Color(1, 1, 1, 0.85), false, 900, true)
 		var x := r.position.x + 22.0
 		var y := r.position.y + 42.0
 		var helm_icon := Style.icon("helm")
@@ -746,11 +710,11 @@ class Overlay extends Control:
 		var eng := "엔진 꺼짐"
 		if b.engine == BoatScript.EngineState.STARTING:
 			lamp = AMBER
-			eng = "부르릉… 시동 중"
+			eng = "부르릉"
 		elif b.running():
 			lamp = GREEN
-			eng = "엔진 가동"
-		_text(Vector2(x + 44.0, y), eng, 24, Color.WHITE, false, 900)
+			eng = b.gear_name()
+		_text(Vector2(x + 44.0, y), eng, 26, Color.WHITE, false, 900, true)
 		draw_circle(Vector2(r.end.x - 34.0, y - 9.0), 11.0, lamp)
 		draw_arc(Vector2(r.end.x - 34.0, y - 9.0), 11.0, 0.0, TAU, 24, Color(1, 1, 1, 0.6), 2.0, true)
 		# Gear telegraph.
@@ -766,7 +730,7 @@ class Overlay extends Control:
 			draw_string(fnt, cell.position + Vector2((cell.size.x - tw) * 0.5, 27.0), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 18,
 				INK if on else Color(1, 1, 1, 0.75))
 		y += 84.0
-		_text(Vector2(x, y), "%.1f" % b.knots(), 46, Color.WHITE, false, 900)
+		_text(Vector2(x, y), "%.1f" % b.knots(), 46, Color.WHITE, false, 900, true)
 		_text(Vector2(x + 104.0, y), "노트", 20, Color(1, 1, 1, 0.7), false, 800)
 		_text(Vector2(x + 190.0, y - 4.0), "방위 %03d°" % int(b.heading()), 24, Color(1, 1, 1, 0.9), false, 800)
 		# Rudder.
@@ -775,18 +739,10 @@ class Overlay extends Control:
 		draw_style_box(Style.box(Color(0, 0, 0, 0.45), Color.TRANSPARENT, 0, 5, 0.0), Rect2(x, y, rw, 10.0))
 		draw_rect(Rect2(x + rw * 0.5 - 1.0, y - 4.0, 2.0, 18.0), Color(1, 1, 1, 0.5))
 		draw_style_box(Style.box(Style.GOLD, Color.TRANSPARENT, 0, 5, 0.0), Rect2(x + rw * (0.5 + 0.5 * b.rudder) - 7.0, y - 5.0, 14.0, 20.0))
-		# Key help as keycap chips.
 		y += 36.0
-		var kx := x
-		for k in [["R", "시동"], ["W/S", "기어"], ["A/D", "키"], ["E", "놓기"]]:
-			var kw := fnt.get_string_size(k[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 14.0
-			var kr := Rect2(kx, y - 17.0, kw, 25.0)
-			var ks := Style.box(Style.CREAM, INK, 0, 5, 0.0)
-			ks.border_width_bottom = 3
-			draw_style_box(ks, kr)
-			draw_string(fnt, kr.position + Vector2(7.0, 18.0), k[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
-			var lw := Style.font(700).get_string_size(k[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-			_text(Vector2(kx + kw + 5.0, y + 1.0), k[1], 15, Color(1, 1, 1, 0.85), false, 700)
-			kx += kw + lw + 18.0
-		if not b.running() and b.gear == 0 and absf(b.speed) < 0.2:
-			_text(Vector2(r.position.x + r.size.x * 0.5, r.position.y - 16.0), "R을 눌러 시동부터 걸자", 22, AMBER, true, 900)
+		_keys(Vector2(x, y), [["R", "시동"], ["W/S", "기어"], ["A/D", "키"], ["E", "놓기"]])
+		if b.engine == BoatScript.EngineState.OFF and b.gear == 0 and absf(b.speed) < 0.2:
+			# Engine off: an R button bobbing over the panel says it all.
+			var bob := sin(Time.get_ticks_msec() * 0.008) * 4.0
+			_button(Vector2(r.get_center().x - 30.0, r.position.y - 40.0 + bob), 26.0, "R", false)
+			_text(Vector2(r.get_center().x + 10.0, r.position.y - 30.0 + bob), "시동", 26, AMBER, false, 900, true)

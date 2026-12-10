@@ -120,11 +120,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_interact()
 	elif at_helm and event.is_action_pressed("engine"):
 		if boat.rowing:
-			say("나룻배는 엔진이 없다. W/S를 누르고 있으면 노를 젓는다")
+			say("[W] 노 젓기")
 		elif boat.engine == BoatScript.EngineState.OFF and game and game.fuel <= 0.0:
-			say("연료가 없다! [T]로 구조 요청")
+			say("연료가 없다!")
 		else:
-			say("시동을 건다…" if boat.engine == BoatScript.EngineState.OFF else "시동을 껐다")
+			say("부르릉…" if boat.engine == BoatScript.EngineState.OFF else "시동 끔")
 			net.boat_cmd("engine")
 	elif at_helm and event.is_action_pressed("move_forward"):
 		net.boat_cmd("shift", 1)
@@ -203,11 +203,11 @@ func _interact() -> void:
 		look_yaw += boat.yaw
 		net.boat_cmd("moor")
 		_place(false, pier_exit)
-		say("부두에 내렸다. 배는 묶어 뒀다")
+		say("하선")
 	elif can_board():
 		look_yaw -= boat.yaw
 		_place(true, BoatScript.GHOST_ORIGIN + boat.gangway_local)
-		say("승선! 노 자리에서 [E]" if boat.rowing else "승선! 조타실 앞에서 [E]로 키를 잡는다")
+		say("승선!")
 		boarded.emit()
 
 
@@ -249,7 +249,7 @@ func _physics_process(dt: float) -> void:
 	# Fell off the quay: fish them out.
 	if not aboard and body.global_position.y < -0.8:
 		_place(false, respawn_point)
-		say("풍덩! 부두로 건져 올려졌다")
+		say("풍덩!")
 
 
 func _process(dt: float) -> void:

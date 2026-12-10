@@ -133,15 +133,15 @@ foreach ($f in "main.gd","data.gd","game.gd","assets.gd","harbor.gd","boat/boat.
 |---|---|---|---|
 | 1 | `no_boat can_board= hold_cap=` | 배 없이 시작, 탈 배 없음, 잔교 아이스박스 칸 | `false`, `5` |
 | 2 | `buy_rowboat= money=` | `game.buy_boat()` (돈 1000으로 설정 후) | `true`, `200` |
-| 3 | `boat_now= can_board= cap= island_block=` | `changed` → Main이 `set_hull`; 어창 칸; 구역 게이트 문구 | `rowboat`, `true`(잔교 위), `8`, `'이 배로는 등대섬 주변에 못 간다 — 통통배 이상 필요'` |
+| 3 | `boat_now= can_board= cap= island_block=` | `changed` → Main이 `set_hull`; 어창 칸; 구역 게이트 문구 | `rowboat`, `true`(잔교 위), `8`, `'통통배 이상 필요'` |
 | 4 | `at_oars= hint=` | E로 타고, 노 자리 근처에서 E로 노 잡기; 조타 중 힌트 비움 | `true`, 빈 문자열 |
 | 5 | `rowing knots= stamina= moored=` | W를 3초 누르면 노 젓기로 출발, 체력 감소, 정박 해제 | 속도 > 0, 체력 < 4.0, `false` |
 | 6 | `towed moored= aboard= at_helm=` | T 견인 → 잔교로, 조타 해제 | `true`, `true`, `false` |
-| 7 | `tank_hint=` | 물고기 3마리 넣고 수조 옆에 서면 힌트 | `[E] 어창 들여다보기  (3/8)` |
+| 7 | `tank_hint=` | 물고기 3마리 넣고 수조 옆에 서면 힌트 | `[E] 어창` |
 | 8 | `peeking= fish_in_tank=` | E로 들여다보기, 수조에 모델 3개 | `true`, `3` |
 | 9 | `peek_closed=` | E로 그만 보기 (Main `_input`) | `true` |
 | 10 | `mouse_look turned_rad=` | 연안 어선으로 바꾼 뒤 마우스 이동 30 px × 12 → `_input` 시선 | `-0.792` (= −12·30·0.0022) |
-| 11 | `rod_out= hint=` | 잔교 끝에서 Q | `true`, `[좌클릭 길게] 던지기    [Q] 넣기` |
+| 11 | `rod_out= hint=` | 잔교 끝에서 Q | `true`, `[좌클릭] 던지기    [Q] 넣기` |
 | 12 | `charging= cast_ok= preview_m=` | 좌클릭 0.7초 유지 → 충전, 물 위 착지 예측 | `true`, `true`, 거리(m) |
 | 13 | `float_in_water=` | 놓고 2초 → 찌가 물에 (WAITING) | `true` |
 | 14 | `bite=` | 건드림·타이머를 0으로 → 입질 | `true` |
@@ -160,13 +160,13 @@ foreach ($f in "main.gd","data.gd","game.gd","assets.gd","harbor.gd","boat/boat.
 | 27 | `all_stop gear= knots=` | Space → 기어 정지, 3초 감속 | `정지`, 줄어든 속도 |
 | 28 | `engine_off=` | R로 시동 끄기 | `true` |
 | 29 | `ate_kimbap fullness= kimbap_left=` | 포만감 20에서 H로 김밥 | `50`, `0` |
-| 30 | `station_hint=` | 어선 버너 앞에 섬 | `[E] 버너 — 생선구이·라면` |
+| 30 | `station_hint=` | 어선 버너 앞에 섬 | `[E] 버너` |
 | 31 | `cook_open=` | E | `true` |
 | 32 | `grilled hold a->b fullness x->y buffs=` | 생선구이 조리 | 어창 1 감소, 포만감 증가, `hearty` |
 | 33 | `cook_closed=` | 결과 카드 뒤 자동으로 닫힘 | `true` |
-| 34 | `deepsea trench_block= beyond_block= stations=` | 원양 어선으로 교체 | 해구 `''`, 지도 밖은 "1단계를 더", 설비 4종 |
-| 35 | `cabin_floor_y= on_floor=` | 주방 바닥에 떨어뜨림 | `1.65`, `true` |
-| 36 | `galley_hint=` | 스토브 앞 | `[E] 주방 — 매운탕 끓이기` |
+| 34 | `deepsea trench_block= beyond_block= stations=` | 원양 어선으로 교체 | 해구 `''`, 지도 밖은 `'선체 보강 3단계 필요'`, 설비 4종 |
+| 35 | `cabin_floor_y= on_floor=` | 주방 바닥에 떨어뜨림 | `1.7`, `true` |
+| 36 | `galley_hint=` | 스토브 앞 | `[E] 주방` |
 | 37 | `stew hold a->b fullness= buffs=` | 매운탕 (물고기 2마리) | 어창 2 감소, `100`, `hearty`·`warm` |
 | 38 | `bunk_hint=` / `napped rested=` | 침대 앞에서 E | 안내 문구, `true` |
 

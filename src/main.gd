@@ -28,6 +28,7 @@ extends Node3D
 ##   --upgrade=KEY,LV set an upgrade level, e.g. --upgrade=hull,3
 ##   --selftest       drive the game with synthetic input, print results, quit
 
+const Style := preload("res://src/ui/style.gd")
 const OceanScript := preload("res://src/ocean/ocean.gd")
 const BoatScript := preload("res://src/boat/boat.gd")
 const PlayerScript := preload("res://src/player/player.gd")
@@ -387,9 +388,9 @@ func _on_boarded() -> void:
 		return
 	_toured[id] = true
 	var lines := {
-		"motorboat": "새 배! 뱃머리에 도마가 있다 — 잡은 물고기를 회 떠 먹을 수 있다",
-		"trawler": "새 배! 버너로 생선을 굽고 라면을 끓인다. 밤바다엔 집어등이 켜진다",
-		"deepsea": "새 배! 선실에 들어가 보자 — 조타실에서 창 너머로 키를 잡고, 주방에서 매운탕, 침실에서 한숨 잘 수 있다",
+		"motorboat": "새 배!  뱃머리에 도마",
+		"trawler": "새 배!  버너와 집어등",
+		"deepsea": "새 배!  선실이 있다",
 	}
 	if lines.has(id):
 		await get_tree().create_timer(2.5).timeout
@@ -402,7 +403,7 @@ func _on_station(kind: String) -> void:
 	if kind == "bunk":
 		net.act("nap")
 		hud.flash_black()
-		player.say("잠깐 눈을 붙였다… 개운하다!")
+		player.say("개운하다!")
 		return
 	cook.open.call_deferred(kind)
 
@@ -410,13 +411,13 @@ func _on_station(kind: String) -> void:
 ## H: eat a gimbap from the bag.
 func _eat_snack() -> void:
 	if game.snacks.get("kimbap", 0) <= 0:
-		player.say("가방에 김밥이 없다 — 수산시장 매점에서 사 두자")
+		player.say("김밥이 없다")
 		return
 	if game.fullness >= 95.0:
 		player.say("아직 배부르다")
 		return
 	var r: Dictionary = net.act("eat", ["kimbap", []])
-	player.say("김밥 한 줄 뚝딱! 포만감 +%d  (남은 김밥 %d)" % [int(round(r["gain"])), game.snacks["kimbap"]])
+	player.say("김밥 뚝딱!  +%d" % int(round(r["gain"])))
 
 
 ## Hunger runs down with what you are doing; say so when it crosses a line.
@@ -433,9 +434,9 @@ func _tick_hunger(dt: float) -> void:
 	var stage: int = game.hunger_stage()
 	if stage > _hunger_stage:
 		match stage:
-			1: player.say("출출하다… 뭐 좀 먹을까 ([H] 김밥, 배에선 도마·버너)")
+			1: player.say("출출하다…  [H] 김밥")
 			2: player.say("배고프다! 힘이 안 들어간다")
-			3: player.say("기운이 하나도 없다… 뭐라도 먹자")
+			3: player.say("기운이 하나도 없다…")
 		_growl_t = 0.0
 	_hunger_stage = stage
 	if stage >= 2:
@@ -456,9 +457,9 @@ func give_boat(id: String) -> void:
 
 func _on_ran_dry(what: String) -> void:
 	if what == "fuel":
-		player.say("연료가 바닥났다! [T]로 구조 요청 (견인비 %d원)" % game.tow_fee())
+		player.say("연료가 바닥났다!")
 	else:
-		player.say("팔이 떨어질 것 같다… 잠깐 쉬면 회복된다. 급하면 [T] 구조 요청")
+		player.say("팔이 떨어질 것 같다…")
 
 
 func _tow() -> void:
@@ -516,7 +517,7 @@ func on_joined() -> void:
 	player.at_helm = false
 	player._place(false, harbor.spawn_point)
 	player.look_yaw = harbor.spawn_yaw
-	player.say("%s 님의 배에 탔다! 같이 낚시하자" % net.name_of(1))
+	player.say("%s 님의 배" % net.name_of(1))
 
 
 func _on_session_ended(reason: String) -> void:
@@ -701,25 +702,25 @@ func _hint() -> String:
 	var st := _near_station()
 	if not st.is_empty() and not player.near_helm():
 		match st["kind"]:
-			"board": return "[E] 도마 — 회 떠 먹기"
-			"burner": return "[E] 버너 — 생선구이·라면"
-			"galley": return "[E] 주방 — 매운탕 끓이기"
-			"bunk": return "[E] 침대 — 잠깐 눈 붙이기"
+			"board": return "[E] 회 뜨기"
+			"burner": return "[E] 버너"
+			"galley": return "[E] 주방"
+			"bunk": return "[E] 눈 붙이기"
 	if _near_tank():
-		return "[E] 어창 들여다보기  (%d/%d)" % [game.hold.size(), game.hold_capacity()]
+		return "[E] 어창"
 	if player.aboard and boat.has_boat() and not boat.moored and \
 			((boat.rowing and game.stamina <= 0.0) or (not boat.rowing and game.fuel <= 0.0)):
-		return "[T] 구조 요청  (견인비 %d원)" % game.tow_fee()
+		return "[T] 구조 요청  %s원" % Style.commas(game.tow_fee())
 	if player.near_helm():
 		return "[E] 노 잡기" if boat.rowing else "[E] 키 잡기"
 	if _near(harbor.market_point):
-		return "[E] 수산시장 — 물고기 팔기 (어창 %d마리)" % game.hold.size()
+		return "[E] 수산시장"
 	if _near(harbor.shop_point):
-		return "[E] 낚시점 — 장비·배 업그레이드"
+		return "[E] 낚시점"
 	if player.can_board():
-		return "[E] 배에 타기"
+		return "[E] 타기"
 	if player.can_disembark():
-		return "[E] 부두에 내리기"
+		return "[E] 내리기"
 	return fishing.status
 
 
@@ -761,7 +762,7 @@ func _process(dt: float) -> void:
 	if boat.has_boat() and boat.moored and not _was_moored and net.is_host():
 		var r: Array = game.refuel()
 		if r[0] > 0.05:
-			net._say_all.rpc("주유 %.1f분 — %d원" % [r[0], r[1]])
+			net._say_all.rpc("주유  -%d원" % r[1])
 		request_save()
 	_was_moored = boat.moored
 	# The host keeps the logbook.

@@ -252,8 +252,8 @@ func _apply(action: String, args: Array, mine: bool, from := 1) -> Variant:
 	match action:
 		"sell_all":
 			var got: int = g.sell_all()
-			if is_host() and got > 0:
-				_say_all.rpc("%s 님이 %s원어치 팔았다" % [name_of(from if not mine else me()), _commas(got)])
+			if is_host() and got > 0 and player_count() > 1:
+				_say_all.rpc("%s  +%s원" % [name_of(from if not mine else me()), _commas(got)])
 			return got
 		"buy":
 			return g.buy(args[0])
@@ -281,7 +281,8 @@ func _apply(action: String, args: Array, mine: bool, from := 1) -> Variant:
 				for v in Data.VARIANTS:
 					if v[0] == args[2]:
 						tag = v[1] + " "
-				_say_all.rpc("%s 님이 %s%s %dcm를 낚았다!" % [who, tag, fish["name"], int(args[1])])
+				if player_count() > 1:
+					_say_all.rpc("%s  %s%s %dcm!" % [who, tag, fish["name"], int(args[1])])
 				if not mine:
 					_show_catch.rpc(from, args[0], float(args[1]), args[2])
 			return rec
@@ -302,7 +303,7 @@ func _apply(action: String, args: Array, mine: bool, from := 1) -> Variant:
 			var fee: int = g.pay_tow()
 			if is_host():
 				main.boat.return_to_berth()
-				_say_all.rpc("털보네 견인선이 항구까지 끌어 줬다. 견인비 %d원" % fee)
+				_say_all.rpc("견인 완료  -%d원" % fee)
 			return fee
 	return null
 
