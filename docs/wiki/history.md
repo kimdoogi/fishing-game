@@ -5,6 +5,7 @@
 
 ## 2026-12-10
 
+- **문서 정리** — 문서를 `docs/` 아래로 재배치(`design/`에 기획서·컨셉·레퍼런스, 스크린샷 단계별 `screenshots/01–07`), 전체 문서 지도 `docs/README.md`, 3D 모델 카탈로그 `docs/assets/catalog.md`(자동 생성 `tools/make_catalog.py`), 파이썬 도구를 `tools/`로 통합 · `docs/*`, `tools/*` · 링크 검사
 - **git 저장소** — `git init`, `.gitignore`(.godot 등), `.gitattributes`(바이너리 LFS), GitHub `kimdoogi/fishing-game`에 첫 푸시 · `.gitattributes`, `docs/wiki/conventions.md` · `git ls-remote`
 - **에셋 도착·문서 대조** — 물고기 39종·통통배 모델 적용(통통배 치수로 조타실·조타 위치 조정), 위키 시스템 문서 7편, 기획서↔코드 대조 후 불일치 정리(물고기 힘 반올림 오류 복구, 별 등급·견인·업그레이드·연료 표기), 결함 수정(어창이 가득 차면 물고기를 버리던 것, 도감 변종 개수, 배 없을 때 해도의 배 아이콘, 최종 도감 보상 종 수 하드코딩, 자가 테스트의 고정 문자열) · `data.gd`, `game.gd`, `boat.gd`, `fishing.gd`, `ui/*`, `docs/*` · 자가 테스트 + 스크린샷
 - **진행 단계·수조·손 애니·어종 확장** — 배 없이 부두에서 시작해 나룻배(800)·통통배(5,000)·연안 어선(20,000)으로 갈아타는 사다리, 연료(기어별 소모)·노 젓기 체력·구조 요청(T)·귀항 주유, 구역 진입 제한(배 등급+선체 보강), 어창 수조(배 갑판 유리 수조·부두 아이스박스, 물고기가 헤엄침, E로 들여다보기), 1인칭 손 레이어 애니메이션과 왼손 릴 감기(손 모델을 Blender로 분리), 어종 53종·변종 3종·도감 달성 보상, 상점 "배 사기" 탭, 기획서 v1.0, 이 위키. · `boat.gd`, `game.gd`, `data.gd`, `world/hold_tank.gd`, `fishing.gd`, `tools/split_hands.py`, `docs/design/game-design.md` · 자가 테스트(나룻배 구매→노 젓기→견인→수조→어선 연료) + 스크린샷
@@ -15,4 +16,4 @@
 - **항구 도시·육지 시작·마우스 수정** — 부두에서 시작, 잔교 승하선, 항구 건물 8종 배치, HUD가 마우스 입력을 막지 않게 · `harbor.gd`, `player.gd`
 - **프로토타입 착수** — Godot 4.7 프로젝트, 로우폴리 거스트너 바다 셰이더(CPU 높이 계산과 일치), 키네마틱 배 부력, "고스트 갑판" 1인칭 이동, 낚시 기본, 에셋 16종(Tripo) · `ocean/*`, `boat.gd`, `player.gd`
 - **컨셉 아트** — codex CLI로 캐릭터·배·키 비주얼·구역 무드보드 · `docs/art/`
-- **컨셉 디자인 v0.1→v0.2** — 1인칭, 낚싯대 전용, 배 무장, 배 나온 아저씨 캐릭터, 경쟁작 조사 · `docs/concept-design.md`, `docs/references.md`
+- **컨셉 디자인 v0.1→v0.2** — 1인칭, 낚싯대 전용, 배 무장, 배 나온 아저씨 캐릭터, 경쟁작 조사 · `docs/design/concept.md`, `docs/design/references.md`

@@ -8,7 +8,7 @@
 - [src/boat/boat.gd](../../src/boat/boat.gd) — `show_colliders()`
 - [tools/inspect_model.gd](../../tools/inspect_model.gd) — 모델 치수 측정 (SceneTree 스크립트)
 - [project.godot](../../project.godot) — 창 1600×900
-- `docs/progress/` — 지금까지 찍어 둔 검증 스크린샷
+- `docs/screenshots/` — 단계별로 찍어 둔 검증 스크린샷 ([목록](../screenshots/README.md))
 
 ---
 
@@ -174,7 +174,7 @@ foreach ($f in "main.gd","data.gd","game.gd","assets.gd","harbor.gd","boat/boat.
 팁:
 - 분위기는 첫 프레임에 바로 목표 값으로 설정되므로 구역 장면에 긴 `--frames`가 꼭 필요하지는 않다. 배가 흔들리는 모습·항적·물결이 자리 잡게 하려면 200–300 프레임.
 - `--ext`는 월드 축 오프셋이다(배를 따라 움직이지만 배와 같이 돌지 않는다). 북쪽(−Z)을 보는 배를 뒤에서 보려면 Z를 양수로.
-- 같은 장면을 바꾸기 전·후로 찍어 비교한다. `docs/progress/`에 이전 결과가 있다.
+- 같은 장면을 바꾸기 전·후로 찍어 비교한다. `docs/screenshots/`에 단계별 이전 결과가 있다.
 - 해상도는 `project.godot`의 1600×900, 스트레치 `canvas_items`라 UI 배치도 이 크기 기준이다.
 
 ## 모델 측정 (`tools/inspect_model.gd`)

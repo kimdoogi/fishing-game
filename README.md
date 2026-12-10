@@ -4,7 +4,8 @@
 
 - **기획서(규칙·숫자)**: [docs/design/game-design.md](docs/design/game-design.md)
 - **위키(현황·구조·할 일)**: [docs/wiki/README.md](docs/wiki/README.md) — 다른 환경에서 이어서 작업할 때 여기서 시작
-- 컨셉: [docs/concept-design.md](docs/concept-design.md)
+- 컨셉: [docs/design/concept.md](docs/design/concept.md)
+- **모든 문서 지도**: [docs/README.md](docs/README.md)
 
 ## 받기
 
@@ -105,7 +106,7 @@ Godot 4.7.2에서 `project.godot`를 열고 F5. 또는:
 
 1. codex CLI로 단일 오브젝트 참조 이미지 생성 (`assets/ref/prompts/`)
 2. Tripo로 이미지 → 3D (smart_mesh, 캐릭터는 리깅 + idle/walk/run)
-3. Tripo GLB는 meshopt 압축이라 Godot가 못 읽는다 → `assets/ref/tools/unmeshopt.py`로 변환
+3. Tripo GLB는 meshopt 압축이라 Godot가 못 읽는다 → `tools/unmeshopt.py`로 변환
 4. 모델은 최장변 1.0으로 정규화돼 있어 `Assets.load_fitted(이름, 미터, 회전)`으로 맞춘다
 
 ## 디버그 플래그

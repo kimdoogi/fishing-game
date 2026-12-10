@@ -4,6 +4,7 @@
 
 ## 시작할 때 읽을 것 (순서대로)
 
+0. [docs/README.md](docs/README.md) — 모든 문서가 어디 있는지 (기획·위키·에셋 카탈로그·스크린샷)
 1. [docs/wiki/README.md](docs/wiki/README.md) — 위키 지도와 위키 쓰는 규칙
 2. [docs/wiki/status.md](docs/wiki/status.md) — 지금 되는 것 / 부족한 것
 3. [docs/wiki/roadmap.md](docs/wiki/roadmap.md) — 다음 할 일

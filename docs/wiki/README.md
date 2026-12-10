@@ -3,12 +3,14 @@
 > 이 위키는 사람과 LLM 에이전트(Claude Code, Codex 등)가 **대화 기록 없이도** 이 저장소를 이어서 작업하기 위한 기록이다.
 > 새 환경에서 작업을 시작하면 이 페이지 → [status.md](status.md) → [roadmap.md](roadmap.md) 순서로 읽는다.
 
+> 위키 밖의 문서(기획·컨셉 아트·에셋 카탈로그·스크린샷)까지 포함한 전체 지도는 [docs/README.md](../README.md).
+
 ## 한눈에
 
 - **게임**: 배 나온 아저씨들의 1–4인 1인칭 협동 낚시 탐험. 부두 낚시에서 시작해 나룻배 → 통통배 → 연안 어선으로 갈아타며 먼 바다로 나가 물고기 53종을 모은다.
 - **엔진**: Godot 4.7.2, GDScript. 씬 파일 없이 `src/main.gd`가 코드로 월드를 조립한다.
 - **실행**: 루트 [README.md](../../README.md)의 "실행". 테스트·디버그 플래그는 [testing.md](testing.md).
-- **기획의 기준**: [docs/design/game-design.md](../design/game-design.md) (규칙·숫자). 톤·컨셉은 [docs/concept-design.md](../concept-design.md).
+- **기획의 기준**: [docs/design/game-design.md](../design/game-design.md) (규칙·숫자). 톤·컨셉은 [docs/design/concept.md](../design/concept.md).
 
 ## 페이지
 

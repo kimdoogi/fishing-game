@@ -36,9 +36,10 @@ codex exec -i "C:/fishing/assets/ref/fish_red_seabream.png" --skip-git-repo-chec
 4. `tripo_export_model` glb, texture_size 1024, key `fishing-<id>-export-v1` → `tripo_get_model_export` → 다운로드 → `assets/ref/tripo_raw/<id>.glb`
 5. **디코드** (Godot가 meshopt를 못 읽음):
    ```bash
-   python -I assets/ref/tools/unmeshopt.py assets/ref/tripo_raw/<id>.glb assets/models/<id>.glb --dequant
+   python -I tools/unmeshopt.py assets/ref/tripo_raw/<id>.glb assets/models/<id>.glb --dequant
    ```
-6. 방향 확인: `python -I assets/ref/tools/render4.py out.png assets/models/<id>.glb` (±X, ±Z, 위 렌더)
+6. 방향 확인: `python -I tools/render4.py out.png assets/models/<id>.glb` (±X, ±Z, 위 렌더)
+7. 카탈로그 갱신: `python -I tools/make_catalog.py` → [docs/assets/catalog.md](../assets/catalog.md)
 
 **비용 규칙**: 같은 에셋에 유료 작업을 두 번 내지 않는다. 같은 key로 다시 부르면 첫 작업이 돌아온다. 한도·크레딧 오류가 나면 즉시 멈춘다.
 
@@ -86,3 +87,12 @@ codex exec -i "C:/fishing/assets/ref/fish_red_seabream.png" --skip-git-repo-chec
 | 3 | 구역 랜드마크 8, 물고기 8 | 32 |
 | 4 | 1인칭 손 | 2 |
 | 5 | 통통배 1, 물고기 39 | 80 |
+
+## 7. 배치 5 생성 메모 (물고기 39종 + 통통배)
+
+- **실패 없이 80건** 제출(생성 40, 내보내기 40). 이전 에이전트가 사용량 한도로 멈췄을 때 키로 조회해 미제출을 확인한 뒤 새로 냈다.
+- `fish_black_rockfish`: 첫 codex 이미지가 빨간 몸에 보통 눈이라 프롬프트를 고쳐(어두운 적갈색, 아주 큰 눈) 다시 뽑았다(codex는 무료).
+- `fish_monkfish`: 참조 이미지처럼 초롱(유인 돌기)이 있어 `fish_anglerfish`와 닮았지만, 넓고 납작한 주황갈색 몸과 술 달린 턱으로 구분된다.
+- `fish_moon_jelly`: 기획의 옅은 노랑보다 진한 노랑으로 나왔다.
+- `boat_motorboat`: 깃발이 태극기로 생성됐다. 조타실 내부는 걸어 들어갈 수 없는 통짜 모양.
+- 전체 목록과 삼각형 수는 [docs/assets/catalog.md](../assets/catalog.md).

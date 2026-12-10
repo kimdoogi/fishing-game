@@ -1,7 +1,7 @@
 # 만선! — 게임 기획서 v1.0
 
 > 2026-12-10 · 이 문서가 게임 규칙의 기준이다. 숫자를 바꾸면 이 문서와 `src/data.gd`를 같이 고친다.
-> 컨셉·톤·차별점은 [concept-design.md](../concept-design.md), 구현 현황은 [wiki/status.md](../wiki/status.md).
+> 컨셉·톤·차별점은 [concept.md](concept.md), 구현 현황은 [wiki/status.md](../wiki/status.md).
 > 표의 **상태**: ✅ 구현됨 · 🟡 일부/임시 · ⬜ 기획만
 
 ---
