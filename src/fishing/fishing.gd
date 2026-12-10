@@ -13,7 +13,7 @@ extends Node3D
 const Assets := preload("res://src/assets.gd")
 const Data := preload("res://src/data.gd")
 
-enum State { IDLE, CHARGING, FLYING, WAITING, BITE, FIGHT, LANDED }
+enum State { IDLE, CHARGING, FLYING, WAITING, BITE, FIGHT, LANDED, HOOKING }
 
 const ROD_SEGMENTS := 6
 const SEG_LEN := 0.38
@@ -51,6 +51,7 @@ var message := ""          # short-lived result text
 var catch_info: Dictionary = {}
 var debug_hold := false    # screenshots: pretend the button is held
 var debug_view := ""       # screenshots: pin the fight HUD to run / tired / snap
+var tap_inject := 0        # scripted tests: one A (-1) or D (+1) tap, used by the next _fight()
 
 var _message_t := 0.0
 var _rod: Node3D
@@ -76,6 +77,7 @@ var _dip := 0.0
 var _fish: Dictionary = {}
 var _fish_cm := 0.0
 var _variant := "normal"
+var regions: Node3D
 var _fwd := Vector3.FORWARD
 var _lat := 0.0
 var _phase_t := 0.0
@@ -588,7 +590,7 @@ func _process(dt: float) -> void:
 			elif not rod_out:
 				status = "[Q] 낚싯대"
 			else:
-				status = "[좌클릭] 던지기    [Q] 넣기"
+				status = "%s    [좌클릭] 던지기    [Q] 넣기" % Data.BAITS[game.selected_bait]["name"]
 				if l_press:
 					state = State.CHARGING
 					charge = 0.0
@@ -596,7 +598,8 @@ func _process(dt: float) -> void:
 			charge = minf(charge + dt / 1.1, 1.0)
 			pitch = 0.3 + 0.95 * charge
 			var land := _predict(tip)
-			cast_ok = not land["land"]
+			var water_ok := Data.bait_water_ok(Data.zone_at(land["pos"]), game.selected_bait)
+			cast_ok = not land["land"] and water_ok
 			cast_dist = Vector2(land["pos"].x - tip.x, land["pos"].z - tip.z).length()
 			_marker.visible = true
 			_marker.global_position = land["pos"] + Vector3(0, 0.08, 0)
@@ -605,6 +608,8 @@ func _process(dt: float) -> void:
 			_marker_mat.albedo_color = Color(0.4, 1.0, 0.5, 0.85) if cast_ok else Color(1.0, 0.3, 0.25, 0.85)
 			status = ("놓으면 던진다  %dm   [우클릭] 취소" % int(cast_dist)) if cast_ok \
 				else "거긴 땅이다! 물 쪽을 겨냥하자   [우클릭] 취소"
+			if not land["land"] and not water_ok:
+				status = _wrong_water_message()
 			if r_press:
 				state = State.IDLE
 			elif l_release:
@@ -616,7 +621,7 @@ func _process(dt: float) -> void:
 					_acc = 0.0
 					state = State.FLYING
 				else:
-					_say("물 쪽으로 던져야지!")
+					_say("물 쪽으로 던져야지!" if land["land"] else _wrong_water_message())
 					state = State.IDLE
 		State.FLYING:
 			pitch = 0.1
@@ -709,9 +714,28 @@ func _process(dt: float) -> void:
 	_draw_line(state in [State.FLYING, State.WAITING, State.BITE, State.FIGHT, State.LANDED])
 
 
+func _wrong_water_message() -> String:
+	if game.selected_bait == "high":
+		return "이 해역은 하급·중급 미끼만 쓸 수 있다. [B] 미끼 상자"
+	return "뇌광 미끼는 폭풍 해협에서만 쓸 수 있다."
+
+
 func _hook(tip: Vector3) -> void:
 	var p := _bobber.global_position
-	_fish = Data.pick(Data.zone_at(p), _rng)
+	state = State.HOOKING
+	var result: String = await net.resolve_hook(p, game.selected_bait, regions.near_ghost(p, 95.0))
+	match result:
+		"bottle":
+			_clear()
+			_say("유리병을 낚았다! 병 속 해도에 난파선이 그려져 있다. [M] 해도 · [B] 발견 수첩")
+			return
+		"no_bait", "wrong_water":
+			_clear()
+			_say("미끼가 떨어졌다. [B] 미끼 상자" if result == "no_bait" else _wrong_water_message())
+			return
+	_fish = Data.fish_by_id(result)
+	if _fish["id"] == Data.LEGEND_ID:
+		_say("줄을 타고 전기가 튄다! 번개를 먹은 청새치다!")
 	var t := pow(_rng.randf(), 2.2 - 0.35 * _lv("bait"))   # big ones are rare
 	_fish_cm = roundf(lerpf(_fish["min"], _fish["max"], t))
 	# Now and then a giant, a golden one, or a rainbow one.
@@ -772,7 +796,8 @@ func _fight(dt: float, reel: bool, tip: Vector3) -> void:
 
 	# Mash the key against the run (A when it runs right, D when it runs left): every
 	# tap leans the rod a bit further, and the lean bleeds away, so keep tapping.
-	var tap := 0
+	var tap := tap_inject
+	tap_inject = 0
 	if player.input_enabled:
 		if Input.is_action_just_pressed("move_left"):
 			tap -= 1
@@ -862,6 +887,8 @@ func _land() -> void:
 	tension = 0.0
 	dashing = false
 	var rec: Dictionary = net.act("record", [_fish["id"], _fish_cm, _variant])
+	if _fish["id"] == Data.LEGEND_ID and rec["new"]:
+		_say("첫 전설의 기록 · 번개를 먹은 청새치! [Tab] 도감")
 	catch_info = {
 		"name": _fish["name"], "cm": _fish_cm, "price": fish_price(), "desc": _fish["desc"],
 		"new": rec["new"], "record": rec["record"], "new_variant": rec["new_variant"], "prize": rec["prize"],

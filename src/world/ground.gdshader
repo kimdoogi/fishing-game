@@ -9,14 +9,15 @@ uniform vec3 base_color : source_color = vec3(0.80, 0.79, 0.74);
 uniform vec3 line_color : source_color = vec3(0.55, 0.54, 0.50);
 uniform float tile = 1.6;           // paving stone / plank / block size in metres
 uniform float water_y = 0.0;        // world height of the sea surface
-uniform bool local_space = false;   // lay the pattern in the mesh's own space (decks on a moving boat)
 
-varying vec3 wpos;
-varying vec3 wnrm;
+// Moving furniture and decks use their mesh axes; harbour slabs share world axes.
+uniform bool object_space = false;
+varying vec3 surface_pos;
+varying vec3 surface_normal;
 
 void vertex() {
-	wpos = local_space ? VERTEX : (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	wnrm = local_space ? NORMAL : normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	surface_pos = object_space ? VERTEX : (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	surface_normal = object_space ? NORMAL : normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
 float hash(vec2 p) {
@@ -53,8 +54,8 @@ float joints(vec2 uv, vec2 size, out vec2 id) {
 }
 
 void fragment() {
-	bool top = wnrm.y > 0.5;
-	vec2 uv = top ? wpos.xz : (abs(wnrm.x) > 0.5 ? vec2(wpos.z, wpos.y) : vec2(wpos.x, wpos.y));
+	bool top = surface_normal.y > 0.5;
+	vec2 uv = top ? surface_pos.xz : (abs(surface_normal.x) > 0.5 ? vec2(surface_pos.z, surface_pos.y) : vec2(surface_pos.x, surface_pos.y));
 	vec3 col = base_color;
 	float rough = 0.9;
 	vec2 id;
@@ -82,11 +83,14 @@ void fragment() {
 		col *= 0.80 + 0.26 * fbm(uv * 0.25);
 	} else if (pattern == 1) {
 		// Boards across the pier: each board spans X, joints run every `tile` along Z.
-		float along = top ? wpos.z : uv.y;
+		float along = top ? surface_pos.z : uv.y;
 		float b = floor(along / tile);
 		float f = fract(along / tile);
-		float gap = smoothstep(0.0, 0.05, f) * smoothstep(1.0, 0.95, f);
-		float grain = fbm(vec2(wpos.x * 0.6 + b * 7.0, along * 9.0));
+		float footprint = max(fwidth(along / tile), 0.001);
+		float distance_to_joint = min(f, 1.0 - f);
+		float gap = smoothstep(0.018 - footprint * 0.5, 0.036 + footprint * 0.5, distance_to_joint);
+		gap = mix(gap, 0.95, smoothstep(0.25, 1.0, footprint));
+		float grain = fbm(vec2(surface_pos.x * 0.6 + b * 7.0, along * 9.0));
 		col *= 0.82 + 0.22 * hash(vec2(b, 3.0)) + 0.12 * (grain - 0.5);
 		col = mix(col * 0.35, col, gap);
 		// Bolt heads over the posts.
@@ -102,10 +106,10 @@ void fragment() {
 	}
 
 	// Wet band and weed line on vertical faces near the water.
-	if (!top) {
-		float wet = 1.0 - smoothstep(water_y + 0.5, water_y + 1.1 + 0.3 * noise(vec2(uv.x * 0.7, 0.0)), wpos.y);
+	if (!object_space && !top) {
+		float wet = 1.0 - smoothstep(water_y + 0.5, water_y + 1.1 + 0.3 * noise(vec2(uv.x * 0.7, 0.0)), surface_pos.y);
 		col = mix(col, col * vec3(0.42, 0.50, 0.46), wet);
-		float weed = wet * (1.0 - smoothstep(water_y - 0.4, water_y + 0.35, wpos.y));
+		float weed = wet * (1.0 - smoothstep(water_y - 0.4, water_y + 0.35, surface_pos.y));
 		col = mix(col, vec3(0.16, 0.30, 0.20), weed * 0.7);
 		rough = mix(rough, 0.35, wet);
 	}

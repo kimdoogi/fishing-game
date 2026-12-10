@@ -50,6 +50,14 @@ func _host() -> void:
 	await _until(func(): return main.game.dex.size() >= 1, 20.0)
 	await _wait(1.5)
 	print("NETTEST host dex=", main.game.dex.keys(), " hold=", main.game.hold.size(), " money=", main.game.money)
+	main.boat.moored = false
+	main.boat.speed = 0
+	main.boat.gear = 0
+	main.boat.global_position = main.regions.ghost_ship.to_global(Vector3(16,0,6))
+	await _until(func(): return not net.ghost_visitors.is_empty(), 12.0)
+	var visited: bool = not net.ghost_visitors.is_empty()
+	net.boat_cmd("untie")
+	print("NETTEST guest_on_ghost=", visited, " release_blocked=", main.regions.ghost_ship.tied)
 	await _until(func(): return net.peers.size() < 2, 40.0)
 	print("NETTEST host guest_left peers=", net.peers.size(), " avatars=", net.avatars().size())
 	print("NETTEST host saved=", main.save_now(), " personal_keys=", net.personal.keys())
@@ -95,6 +103,33 @@ func _guest() -> void:
 	await _wait(1.5)
 	print("NETTEST guest ate=", meal.get("name", ""), " fullness=", snappedf(main.game.fullness, 0.1),
 		" hold_after=", main.game.hold.size())
+	await _until(func(): return main.regions.near_ghost(main.boat.global_position,42), 12.0)
+	net.act("rename_boat", [main.game.boat, "돼지호"])
+	net.boat_cmd("tie")
+	await _until(func(): return main.regions.ghost_ship.tied, 5)
+	net.boat_cmd("board_ghost")
+	await _until(func(): return main.player.on_ghost, 5)
+	await _wait(0.8)
+	main.player._place(false, main.regions.ghost_ship.to_global(main.regions.ghost_ship.CAPTAIN + Vector3(0,0,-1)))
+	main.player.on_ghost = true
+	await main._tap("inspect_wreck")
+	main.menu.close()
+	main.player._place(false, main.regions.ghost_ship.to_global(main.regions.ghost_ship.entry_point()))
+	main.player.on_ghost = true
+	await main._tap("inspect_wreck")
+	await _until(func(): return main.player.aboard, 5)
+	net.boat_cmd("untie")
+	await _until(func(): return not main.regions.ghost_ship.tied, 5)
+	print("NETTEST ghost_return=", main.player.aboard and not main.regions.ghost_ship.tied,
+		" log=", main.game.discoveries.has("ghost"), " name=", main.game.ship_name())
+	net.act("catch", ["fish_ghost_anchovy", 12.0, 450, "normal"])
+	var material: Array = main.game.bait_ingredients("storm")
+	net.act("craft_bait", ["storm", material])
+	var water := Vector3(0.0, 0.0, -1700.0)
+	var legend: String = await net.resolve_hook(water, "storm", false)
+	var second: String = await net.resolve_hook(water, "storm", false)
+	await _wait(0.4)
+	print("NETTEST shared_legend=", legend == Data.LEGEND_ID and second == "no_bait" and main.game.bait_stock.storm == 0)
 	await _wait(5.5)   # let the 5 s personal report reach the host
 	print("NETTEST guest leaving")
 	net.leave()

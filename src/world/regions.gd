@@ -9,6 +9,16 @@ const Assets := preload("res://src/assets.gd")
 const Data := preload("res://src/data.gd")
 
 var ocean: Node3D
+var bait_master := Node3D.new()
+var wreck_pos := Vector2.ZERO
+var ghost_ship: Node3D
+
+
+func near_ghost(p: Vector3, radius: float) -> bool:
+	if not ghost_ship:
+		return false
+	var g := ghost_ship.global_position
+	return Vector2(p.x - g.x, p.z - g.z).length() <= radius
 
 var _mats: Dictionary = {}
 var _anim: Array = []          # {node, kind, ...}
@@ -28,6 +38,7 @@ func _ready() -> void:
 		add_child(_root)
 		_zone_roots[z] = _root
 		call("_build_" + z)
+	_build_bait_master()
 
 
 # --------------------------------------------------------------------- helpers
@@ -99,6 +110,28 @@ func _prop(asset: String, longest: float, pos: Vector3, yaw: float, parent: Node
 	return node
 
 
+func _build_bait_master() -> void:
+	add_child(bait_master)
+	bait_master.position = _v3(Data.BAIT_MASTER)
+	_prop("harbor_rowboat", 5.1, Vector3(0,-0.4,0), PI/2, bait_master)
+	var angler := _prop("ajeossi_pink", 1.8, Vector3(0,0.27,0.15), PI/4, bait_master)
+	var idle := angler.find_child("AnimationPlayer", true, false) as AnimationPlayer if angler else null
+	if idle and idle.has_animation("idle"):
+		idle.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
+		idle.play("idle")
+	var grip := Vector3(0.33,1.24,0.30)
+	var tip := Vector3(2.85,2.05,-0.84)
+	var cork := Vector3(3.7,0.06,-1.2)
+	_tackle_segment(grip, tip, 0.035, _mat(Color("#665846")))
+	_tackle_segment(tip, cork, 0.009, _mat(Color("#d1dade")))
+	_mi(_ball(0.09), _mat(Color("#ee643a")), cork, bait_master)
+
+
+func _tackle_segment(a: Vector3, b: Vector3, radius: float, material: Material) -> void:
+	var piece := _mi(_cyl(radius * 0.65, radius, a.distance_to(b)), material, (a+b)*0.5, bait_master)
+	piece.quaternion = Quaternion(Vector3.UP, (b-a).normalized())
+
+
 func _pine(parent: Node3D, base: Vector3, h: float) -> void:
 	_mi(_cyl(0.25, 0.4, h * 0.3), _mat(Color(0.42, 0.30, 0.22)), base + Vector3(0, h * 0.15, 0), parent)
 	for i in 3:
@@ -142,6 +175,7 @@ func _build_coral() -> void:
 		var p: Vector2 = f["pos"]
 		match f["kind"]:
 			"wreck":
+				wreck_pos = p
 				var wreck := _prop("prop_shipwreck", 30.0, _v3(p, 0.0), f["rot"])
 				if wreck:
 					_sink(wreck, 0.28)
@@ -152,6 +186,13 @@ func _build_coral() -> void:
 					hull.rotation = Vector3(0.25, f["rot"], 0.35)
 					var mast := _mi(_cyl(0.3, 0.4, 12.0, 6), _mat(Color(0.40, 0.28, 0.18)), _v3(p, 4.0))
 					mast.rotation = Vector3(0.5, f["rot"], 0.2)
+				# A stranded sailor and their notebook mark the point to investigate from the boat.
+				var remains := _prop("ajeossi_pink", 1.6, _v3(p + Vector2(0, 6), 2.0), f["rot"])
+				if remains:
+					remains.rotation.z = PI * 0.47
+				var journal := BoxMesh.new()
+				journal.size = Vector3(0.48, 0.10, 0.36)
+				_mi(journal, _mat(Color("#aa7542")), _v3(p + Vector2(0.6, 6), 2.05))
 			"palm_islet":
 				var rr: float = f["r"]
 				if not _prop("prop_palm_islet", rr * 2.4, _v3(p, -1.6), f["rot"]):
@@ -183,26 +224,17 @@ func _build_fog() -> void:
 				if f["kind"] == "lighthouse_islet":
 					_lighthouse(_v3(p, f["h"] - 1.0))
 			"ghost_ship":
-				var holder := Node3D.new()
+				var holder := preload("res://src/world/ghost_ship.gd").new()
+				holder.center = p
+				holder.ocean = ocean
+				ghost_ship = holder
 				_root.add_child(holder)
-				var ghost := _prop("prop_ghost_ship", 44.0, Vector3.ZERO, 0.0, holder)
-				if ghost:
-					_sink(ghost, 0.14)
-				else:
-					var hull := _mi(BoxMesh.new(), _mat(Color(0.30, 0.36, 0.34), 0.0, 0.85), Vector3(0, 1.0, 0), holder)
-					hull.mesh.size = Vector3(8.0, 5.0, 32.0)
-					for k in 3:
-						_mi(_cyl(0.35, 0.45, 24.0, 6), _mat(Color(0.25, 0.28, 0.27)), Vector3(0, 12.0, -10.0 + k * 10.0), holder)
-						var sail := _mi(BoxMesh.new(), _mat(Color(0.75, 0.82, 0.78), 0.2, 0.55), Vector3(0, 13.0, -10.0 + k * 10.0), holder)
-						sail.mesh.size = Vector3(11.0, 9.0, 0.2)
-						sail.rotation.y = PI * 0.5
-				var glow := OmniLight3D.new()
-				glow.light_color = Color(0.5, 1.0, 0.7)
-				glow.light_energy = 3.0
-				glow.omni_range = 40.0
-				glow.position = Vector3(0, 8.0, 0)
-				holder.add_child(glow)
-				_anim.append({"node": holder, "kind": "drift", "c": p, "rad": 140.0, "speed": 0.03, "ph": 0.0})
+				for i in 8:
+					var angle := i * TAU / 8.0
+					var pos := Vector3(cos(angle) * 3.2, -0.3, 20.0 + sin(angle) * 2.0)
+					var anchovy := _prop("fish_ghost_anchovy", 0.5, pos, -angle, holder)
+					if anchovy:
+						_anim.append({"node": anchovy, "kind": "bob", "base": -0.3, "amp": 0.24, "ph": angle, "speed": 1.7})
 
 
 func _rock_islet(p: Vector2, r: float, h: float, rot: float) -> void:
@@ -523,6 +555,8 @@ void fragment() {
 
 func _process(dt: float) -> void:
 	_t += dt
+	bait_master.position.y = ocean.get_height(Data.BAIT_MASTER.x, Data.BAIT_MASTER.y)
+	bait_master.rotation.z = sin(_t * 1.35) * 0.035
 	var cam := get_viewport().get_camera_3d()
 	if cam:
 		var cp := Vector2(cam.global_position.x, cam.global_position.z)

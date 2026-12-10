@@ -98,8 +98,10 @@ _start_wait(extra):
 
 ## 4. 챔질 (`_hook`) — 어종·크기·변종
 
+미끼별 희귀도와 [해역별 어종 확률](../../design/game-design.md#해역별-어종-확률)은 찌 위치를 기준으로 한다. 유리병은 갈매기항에서 중급 미끼로 챔질할 때만 나온다. 두 번째·세 번째는 각각 25%, 앞서 얻지 못하면 네 번째에 확정이다.
+
 ```
-_fish    = Data.pick(Data.zone_at(찌 위치), rng)          # 구역 가중치 추첨
+_fish    = Data.fish_by_id(await net.resolve_hook(찌 위치, 장착 미끼, 유령선 주변 여부))
 t        = randf() ^ (2.2 − 0.35·bait)                    # 큰 놈은 드물다
 _fish_cm = round(lerp(min, max, t))
 변종: 잡동사니(id가 "junk"로 시작)가 아니면 roll = randf(), VARIANTS를 차례로 빼며 판정

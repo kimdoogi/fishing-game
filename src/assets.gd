@@ -35,12 +35,22 @@ static func bounds(root: Node3D) -> AABB:
 ## `longest` is the size in metres of the model's longest side after scaling.
 ## `turn_deg` rotates the model about Y first, to point it down -Z.
 static func load_fitted(asset: String, longest: float, turn_deg := 0.0) -> Node3D:
-	if not exists(asset):
+	var source := "fish_marlin" if asset == "legend_storm_marlin" else asset
+	if not exists(source):
 		return null
-	var scene := load(DIR + asset + ".glb") as PackedScene
+	var scene := load(DIR + source + ".glb") as PackedScene
 	if scene == null:
 		return null
 	var model: Node3D = scene.instantiate()
+	if asset == "legend_storm_marlin":
+		if not _overlays.has(asset):
+			var shader := Shader.new()
+			shader.code = STORM_MARKS
+			var marks := ShaderMaterial.new()
+			marks.shader = shader
+			_overlays[asset] = marks
+		for mesh in model.find_children("*", "MeshInstance3D", true, false):
+			mesh.material_overlay = _overlays[asset]
 	model.rotation_degrees.y = turn_deg
 	var holder := Node3D.new()
 	holder.name = asset
@@ -56,6 +66,18 @@ static func load_fitted(asset: String, longest: float, turn_deg := 0.0) -> Node3
 	holder.set_meta("size", box.size * s)
 	return holder
 
+
+const STORM_MARKS := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never;
+void fragment() {
+	float zig = abs(fract(UV.y * 6.0) - 0.5);
+	float line = abs(fract(UV.x * 4.0 + zig * 0.9) - 0.5);
+	float glow = (1.0 - smoothstep(0.012, 0.055, line)) * (0.65 + 0.25 * sin(TIME * 3.0));
+	ALBEDO = vec3(1.0, 0.77, 0.19) * 2.0;
+	ALPHA = glow;
+}
+"""
 
 const RAINBOW_SHADER := """
 shader_type spatial;

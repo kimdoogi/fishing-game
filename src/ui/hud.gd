@@ -75,6 +75,7 @@ func _ready() -> void:
 	_build_prompt()
 	_build_banner()
 	_build_card()
+	_build_keys()
 	_build_hold_panel()
 
 
@@ -263,6 +264,8 @@ func _build_card() -> void:
 	_card_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	frame.add_child(_card_pic)
 	_card_title = Style.title("", 40, Style.INK)
+	_card_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_card_title.custom_minimum_size.x = 340.0
 	col.add_child(_card_title)
 	_card_stars = HBoxContainer.new()
 	_card_stars.add_theme_constant_override("separation", 2)
@@ -278,6 +281,21 @@ func _build_card() -> void:
 	_card_desc.custom_minimum_size = Vector2(340.0, 0.0)
 	col.add_child(_card_desc)
 	_card.visible = false
+
+
+## Bottom-left: the few keys that open things (game-style keycaps, one word each).
+func _build_keys() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	row.offset_left = 22.0
+	row.offset_top = -54.0
+	row.offset_bottom = -20.0
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(row)
+	for pair in [["M", "해도"], ["Tab", "도감"], ["B", "미끼"]]:
+		row.add_child(Style.keycap(pair[0], 16))
+		row.add_child(Style.hud_label(pair[1] + "    ", 17, Color(1, 1, 1, 0.85), 800))
 
 
 ## The list beside the live-well while you lean over it.

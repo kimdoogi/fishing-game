@@ -14,13 +14,14 @@ signal roster_changed
 signal session_started
 signal session_ended(reason: String)
 signal toast(text: String)
+signal hook_answer(result: String)
 
 const AvatarScript := preload("res://src/net/avatar.gd")
 const Data := preload("res://src/data.gd")
 
 const PORT := 24565
 const MAX_PLAYERS := 4
-const VERSION := 1
+const VERSION := 3
 const BOAT_HZ := 20.0
 const BODY_HZ := 15.0
 
@@ -32,6 +33,7 @@ var my_slot := 0
 var peers: Dictionary = {}
 ## player key -> personal dict (host only; saved with the crew)
 var personal: Dictionary = {}
+var ghost_visitors: Dictionary = {}
 var helm_peer := 0    # who has the wheel (0 = nobody)
 var in_session := false
 
@@ -120,6 +122,7 @@ func leave() -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	_clear_avatars()
 	peers.clear()
+	ghost_visitors.clear()
 	in_session = false
 	helm_peer = 0
 
@@ -199,6 +202,7 @@ func _on_peer_disconnected(id: int) -> void:
 	if peers.has(id):
 		var pname: String = peers[id]["name"]
 		peers.erase(id)
+		ghost_visitors.erase(id)
 		if helm_peer == id:
 			helm_peer = 0
 			main.boat.rudder = 0.0
@@ -226,11 +230,13 @@ func _chart(blob: String) -> void:
 
 ## Do a crew action. Locally at once (so menus answer immediately); the host does
 ## it for real. Returns the local result.
+const SAVE_ACTIONS := ["rename_boat", "sell_all", "buy", "buy_boat", "discover", "buy_bait", "craft_bait", "record"]
+
 func act(action: String, args: Array = []) -> Variant:
 	var result: Variant = _apply(action, args, true)
 	if not is_host():
 		_request.rpc_id(1, action, args)
-	elif action in ["sell_all", "buy", "buy_boat"]:
+	elif action in SAVE_ACTIONS:
 		main.request_save()
 	return result
 
@@ -242,7 +248,7 @@ func _request(action: String, args: Array) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	_apply(action, args, false, id)
 	_crew_dirty = true
-	if action in ["sell_all", "buy", "buy_boat"]:
+	if action in SAVE_ACTIONS:
 		main.request_save()
 
 
@@ -250,6 +256,14 @@ func _request(action: String, args: Array) -> void:
 func _apply(action: String, args: Array, mine: bool, from := 1) -> Variant:
 	var g: Node = main.game
 	match action:
+		"rename_boat":
+			return g.rename_boat(args[0], args[1])
+		"discover":
+			g.discover(args[0])
+		"buy_bait":
+			return g.buy_bait(args[0])
+		"craft_bait":
+			return g.craft_bait(args[0], args[1])
 		"sell_all":
 			var got: int = g.sell_all()
 			if is_host() and got > 0 and player_count() > 1:
@@ -300,12 +314,39 @@ func _apply(action: String, args: Array, mine: bool, from := 1) -> Variant:
 				g.changed.emit()
 			return true
 		"tow":
+			if main.regions.ghost_ship.tied:
+				return 0
 			var fee: int = g.pay_tow()
 			if is_host():
 				main.boat.return_to_berth()
 				_say_all.rpc("견인 완료  -%d원" % fee)
 			return fee
 	return null
+
+
+func resolve_hook(pos: Vector3, bait: String, near_ghost: bool) -> String:
+	if is_host():
+		return _roll_hook(pos, bait, near_ghost)
+	_request_hook.rpc_id(1, pos, bait, near_ghost)
+	return await hook_answer
+
+
+func _roll_hook(pos: Vector3, bait: String, near_ghost: bool) -> String:
+	var result: String = main.game.hook_result(Data.zone_at(pos), bait, near_ghost)
+	main.request_save()
+	return result
+
+
+@rpc("any_peer", "reliable")
+func _request_hook(pos: Vector3, bait: String, near_ghost: bool) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if is_host() and peers.has(sender):
+		_hook_reply.rpc_id(sender, _roll_hook(pos, bait, near_ghost))
+
+
+@rpc("authority", "reliable")
+func _hook_reply(result: String) -> void:
+	hook_answer.emit(result)
 
 
 @rpc("authority", "reliable", "call_local")
@@ -327,6 +368,7 @@ func _boat_state() -> Dictionary:
 		"p": [b.global_position.x, b.global_position.z], "y": b.yaw, "s": b.speed, "g": b.gear,
 		"e": b.engine, "m": b.moored, "r": b.rudder, "o": b.row, "h": helm_peer,
 		"f": main.game.fuel, "st": main.game.stamina, "t": main.ocean.time, "hull": b.hull_id,
+		"ghost_phase": main.regions.ghost_ship.phase, "tied": main.regions.ghost_ship.tied, "side": main.regions.ghost_ship.dock_side,
 	}
 
 
@@ -339,6 +381,11 @@ func _apply_boat(st: Dictionary, snap: bool) -> void:
 	var b: Node3D = main.boat
 	if st["hull"] != b.hull_id:
 		return   # the crew snapshot will swap the hull first
+	var ship: Node3D = main.regions.ghost_ship
+	ship.dock_side = st["side"]
+	ship.tied = st["tied"]
+	ship.phase = st["ghost_phase"]
+	ship.update_pose()
 	b.net_target(Vector3(st["p"][0], 0.0, st["p"][1]), st["y"], st["s"], snap)
 	b.gear = st["g"]
 	b.engine = st["e"]
@@ -371,8 +418,45 @@ func _boat_cmd(cmd: String, arg: int) -> void:
 		_boat_cmd_here(cmd, arg, multiplayer.get_remote_sender_id())
 
 
-func _boat_cmd_here(cmd: String, arg: int, _from: int) -> void:
+func _boat_cmd_here(cmd: String, arg: int, who: int) -> void:
 	var b: Node3D = main.boat
+	var ship: Node3D = main.regions.ghost_ship
+	if cmd == "tie":
+		if not b.has_boat() or ship.tied or not main.regions.near_ghost(b.global_position, 42):
+			return
+		b.moor()
+		b.moored = false
+		b.speed = 0
+		helm_peer = 0
+		main.player.at_helm = false
+		ship.dock_side = 1.0 if ship.to_local(b.global_position).x > 0 else -1.0
+		ship.tied = true
+		ship.update_pose()
+		return
+	if ship.tied:
+		match cmd:
+			"untie":
+				if ghost_visitors.is_empty():
+					ship.tied = false
+				else:
+					if who == me():
+						toast.emit("선원이 유령선에 남아 있다")
+					else:
+						_ghost_notice.rpc_id(who)
+			"board_ghost", "return_ship":
+				var boarding := cmd == "board_ghost"
+				if boarding == ghost_visitors.has(who):
+					return
+				if boarding:
+					_claim_here(false, who)
+					ghost_visitors[who] = true
+				else:
+					ghost_visitors.erase(who)
+				if who == me():
+					main.cross_gangway(boarding)
+				else:
+					_cross.rpc_id(who, boarding, ship.phase, ship.dock_side)
+		return
 	match cmd:
 		"engine":
 			b.toggle_engine()
@@ -382,6 +466,21 @@ func _boat_cmd_here(cmd: String, arg: int, _from: int) -> void:
 			b.gear = 0
 		"moor":
 			b.moor()
+
+
+@rpc("authority", "reliable")
+func _cross(boarding: bool, phase: float, side: float) -> void:
+	var ship: Node3D = main.regions.ghost_ship
+	ship.tied = true
+	ship.dock_side = side
+	ship.phase = phase
+	ship.update_pose()
+	main.cross_gangway(boarding)
+
+
+@rpc("authority", "reliable")
+func _ghost_notice() -> void:
+	toast.emit("선원이 유령선에 남아 있다")
 
 
 ## Ask for (or give up) the wheel. Returns false if someone else has it.
@@ -434,12 +533,23 @@ func _body(state: Dictionary) -> void:
 		main.game.reveal(Vector2(p.x, p.z))
 
 
+func mark_high_bait_seen() -> void:
+	main.game.seen_high_bait = true
+	if is_host():
+		main.request_save()
+	else:
+		_personal.rpc_id(1, main.game.personal_dict())
+
+
 @rpc("any_peer", "reliable")
 func _personal(d: Dictionary) -> void:
 	if is_host():
 		var id := multiplayer.get_remote_sender_id()
 		if peers.has(id):
-			personal[peers[id]["key"]] = d
+			var key: String = peers[id]["key"]
+			if d.get("seen_high_bait", false) and not personal.get(key, {}).get("seen_high_bait", false):
+				main.request_save()
+			personal[key] = d
 
 
 func _make_avatar(id: int) -> void:

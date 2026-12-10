@@ -155,6 +155,7 @@ var stations: Array = []
 var helm_reach := 1.6
 
 ## Tied up at the pier: the hull holds its berth but still rides the swell.
+var ghost_ship: Node3D
 var moored := true
 var mooring_pos := Vector3.ZERO
 var mooring_yaw := 0.0
@@ -266,6 +267,8 @@ func set_lamp_glow(v: float) -> void:
 
 
 func set_hull(id: String) -> void:
+	if ghost_ship:
+		ghost_ship.tied = false
 	hull_id = id
 	for c in ghost.get_children():
 		c.queue_free()
@@ -461,6 +464,8 @@ func can_dock() -> bool:
 
 
 func moor() -> void:
+	if ghost_ship:
+		ghost_ship.tied = false
 	moored = true
 	engine = EngineState.OFF
 	gear = 0
@@ -483,6 +488,13 @@ func _collide(pos: Vector3, fwd: Vector3) -> Vector3:
 	var hit := 0.0
 	for off in [length * 0.42, 0.0, -length * 0.38]:
 		var q := Vector2(pos.x + fwd.x * off, pos.z + fwd.z * off)
+		if ghost_ship:
+			var correction: Vector2 = ghost_ship.hull_push(q, half_beam)
+			if correction.length_squared() > 0.0:
+				pos.x += correction.x
+				pos.z += correction.y
+				q += correction
+				hit = maxf(hit, absf(speed))
 		for s in _solids:
 			var c: Vector2 = s["pos"]
 			var rr: float = s["r"] + R
@@ -541,7 +553,13 @@ func _process(dt: float) -> void:
 	var fwd: Vector3
 	var right: Vector3
 	var pos: Vector3
-	if puppet:
+	if ghost_ship and ghost_ship.tied:
+		speed = 0.0
+		yaw = ghost_ship.rotation.y + (PI if ghost_ship.dock_side > 0 else 0.0)
+		pos = ghost_ship.berth_position(half_beam)
+		fwd = forward()
+		right = Vector3(cos(yaw), 0, -sin(yaw))
+	elif puppet:
 		# A guest's copy of the host's boat: follow its position, keep our own swell.
 		_net_age += dt
 		var k := 1.0 - exp(-dt * 10.0)
@@ -651,4 +669,6 @@ func _process(dt: float) -> void:
 
 	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, _pitch) * Basis(Vector3.BACK, _roll + shake * 0.3)
 	global_transform = Transform3D(b, Vector3(pos.x, _heave + shake, pos.z))
+	if ghost_ship and ghost_ship.tied:
+		ghost_ship.tie_line(self)
 	ocean.set_boat(global_position, Vector2(fwd.x, fwd.z), speed, length * 0.5, half_beam)

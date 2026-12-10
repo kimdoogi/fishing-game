@@ -281,6 +281,12 @@ func _draw_top() -> void:
 		var harbor_label := w2s(0.0, 140.0)
 		harbor_label.y = maxf(harbor_label.y, w2s(0.0, 0.0).y + 22.0)
 		_text(harbor_label, "갈매기항", 20, INK, 900, ci)
+		if game and game.discoveries.has("bottle"):
+			for feature in Data.features("coral"):
+				if feature["kind"] == "wreck":
+					var mark := w2s(feature["pos"].x, feature["pos"].y)
+					_text(mark, "×", 28, Style.CORAL_DARK, 900, ci)
+					_text(mark + Vector2(0, 22), "유리병 속 난파선", 15, INK, 700, ci)
 		if mpp < 0.9:
 			for p in Data.PLACES:
 				_text(w2s(p[1], p[2]), p[0], 15, INK, 700, ci)

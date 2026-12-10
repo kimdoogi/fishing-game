@@ -101,10 +101,10 @@ const LOOKS: Dictionary = {
 ## Roster and numbers: docs/design/game-design.md section 6.
 const FISH: Array = [
 	{"id": "fish_horse_mackerel", "name": "전갱이", "min": 18.0, "max": 38.0, "price": 40, "strength": 0.25, "proxy": "",
-		"zones": {"harbor": 30.0, "coast": 30.0, "island": 10.0, "coral": 10.0},
+		"zones": {"harbor": 30.0, "coast": 30.0, "island": 10.0, "coral": 10.0, "fog": 12.0, "ice": 16.0, "trench": 18.0, "beyond": 18.0},
 		"desc": "고등어로 오해받는 데 지쳤다."},
 	{"id": "fish_mackerel", "name": "고등어", "min": 25.0, "max": 48.0, "price": 60, "strength": 0.35, "proxy": "",
-		"zones": {"harbor": 10.0, "coast": 32.0, "island": 14.0, "deep": 12.0, "fog": 8.0, "storm": 6.0},
+		"zones": {"harbor": 10.0, "coast": 32.0, "island": 14.0, "deep": 12.0, "fog": 8.0, "storm": 6.0, "ice": 12.0, "trench": 12.0, "beyond": 12.0},
 		"desc": "등의 물결무늬는 자기도 왜 있는지 모른다."},
 	{"id": "fish_rockfish", "name": "우럭", "min": 22.0, "max": 55.0, "price": 110, "strength": 0.45, "proxy": "",
 		"zones": {"harbor": 26.0, "coast": 10.0, "island": 16.0, "fog": 14.0},
@@ -128,7 +128,7 @@ const FISH: Array = [
 		"zones": {"coast": 20.0},
 		"desc": "아래턱이 너무 길어서 뽀뽀를 못 한다."},
 	{"id": "fish_spanish_mackerel", "name": "삼치", "min": 50.0, "max": 110.0, "price": 280, "strength": 0.6, "proxy": "fish_mackerel",
-		"zones": {"coast": 14.0, "deep": 8.0},
+		"zones": {"coast": 14.0, "deep": 8.0, "harbor": 3.0},
 		"desc": "엄청 빠르다. 성격도 급하다."},
 	{"id": "fish_flounder", "name": "광어", "min": 35.0, "max": 90.0, "price": 320, "strength": 0.55, "proxy": "fish_halibut",
 		"zones": {"coast": 12.0, "island": 8.0},
@@ -173,13 +173,13 @@ const FISH: Array = [
 		"zones": {"coral": 14.0},
 		"desc": "길을 잘 잃는다. 다들 그걸 알고 있다."},
 	{"id": "fish_hairtail", "name": "갈치", "min": 60.0, "max": 150.0, "price": 180, "strength": 0.45, "proxy": "",
-		"zones": {"fog": 26.0, "deep": 4.0},
+		"zones": {"fog": 26.0, "deep": 4.0, "storm": 8.0},
 		"desc": "은색 정장 차림. 안개 낀 날에만 출근한다."},
 	{"id": "fish_glow_squid", "name": "발광 오징어", "min": 12.0, "max": 30.0, "price": 160, "strength": 0.35, "proxy": "",
-		"zones": {"fog": 18.0, "trench": 10.0},
+		"zones": {"fog": 18.0, "trench": 10.0, "ice": 6.0, "beyond": 6.0},
 		"desc": "스스로 빛나지만 전기세는 안 낸다."},
 	{"id": "fish_monkfish", "name": "아귀", "min": 40.0, "max": 100.0, "price": 700, "strength": 0.7, "proxy": "fish_anglerfish",
-		"zones": {"fog": 12.0},
+		"zones": {"fog": 12.0, "trench": 8.0},
 		"desc": "입이 몸의 절반. 나머지 절반은 위장."},
 	{"id": "fish_ghost_anchovy", "name": "유령멸치", "min": 8.0, "max": 15.0, "price": 450, "strength": 0.2, "proxy": "fish_horse_mackerel",
 		"zones": {"fog": 14.0},
@@ -209,7 +209,7 @@ const FISH: Array = [
 		"zones": {"storm": 8.0},
 		"desc": "칼은 장식이 아니다. 청새치와 사이가 안 좋다."},
 	{"id": "fish_flyingfish", "name": "날치", "min": 20.0, "max": 40.0, "price": 400, "strength": 0.35, "proxy": "fish_mackerel",
-		"zones": {"storm": 14.0, "deep": 6.0},
+		"zones": {"storm": 14.0, "deep": 6.0, "beyond": 8.0},
 		"desc": "폭풍 속을 날아다닌다. 갑판에 스스로 올라오기도 한다."},
 	{"id": "fish_halibut", "name": "대왕 넙치", "min": 60.0, "max": 220.0, "price": 1400, "strength": 0.85, "proxy": "",
 		"zones": {"ice": 28.0},
@@ -224,16 +224,16 @@ const FISH: Array = [
 		"zones": {"ice": 10.0},
 		"desc": "피가 투명하다. 마음은 따뜻하다."},
 	{"id": "fish_arctic_char", "name": "북극곤들매기", "min": 40.0, "max": 80.0, "price": 1100, "strength": 0.6, "proxy": "fish_mackerel",
-		"zones": {"ice": 10.0},
+		"zones": {"ice": 10.0, "beyond": 6.0},
 		"desc": "오로라 아래에서만 배가 빨갛게 빛난다."},
 	{"id": "fish_anglerfish", "name": "등불아귀", "min": 20.0, "max": 60.0, "price": 900, "strength": 0.6, "proxy": "",
-		"zones": {"trench": 28.0},
+		"zones": {"trench": 28.0, "fog": 5.0},
 		"desc": "심연의 가로등. 웃는 얼굴이 제일 무섭다."},
 	{"id": "fish_glass_octopus", "name": "유리문어", "min": 20.0, "max": 50.0, "price": 2000, "strength": 0.5, "proxy": "fish_glow_squid",
-		"zones": {"trench": 12.0},
+		"zones": {"trench": 12.0, "fog": 2.0},
 		"desc": "속이 다 보인다. 숨길 게 없다."},
 	{"id": "fish_oarfish", "name": "산갈치", "min": 200.0, "max": 600.0, "price": 3500, "strength": 0.9, "proxy": "fish_hairtail",
-		"zones": {"trench": 6.0},
+		"zones": {"trench": 6.0, "ice": 3.0},
 		"desc": "용왕님의 심부름꾼이라는 전설이 있다."},
 	{"id": "fish_coelacanth", "name": "실러캔스", "min": 100.0, "max": 190.0, "price": 5000, "strength": 0.9, "proxy": "fish_rockfish",
 		"zones": {"trench": 3.0},
@@ -259,7 +259,20 @@ const FISH: Array = [
 	{"id": "junk_boot", "name": "장화", "min": 27.0, "max": 27.0, "price": 1, "strength": 0.08, "proxy": "",
 		"zones": {"harbor": 12.0, "coast": 5.0, "island": 3.0, "deep": 2.0, "fog": 6.0, "ice": 4.0},
 		"desc": "한 짝뿐이다. 나머지 한 짝은 누가 신고 있을까."},
+	{"id": "legend_storm_marlin", "name": "번개를 먹은 청새치", "min": 350.0, "max": 620.0, "price": 14000, "strength": 1.35, "proxy": "fish_marlin",
+		"zones": {}, "desc": "폭풍이 칠 때마다 등지느러미에 번갯불이 한 줄씩 남는다."},
 ]
+
+const LEGEND_ID := "legend_storm_marlin"
+const BAIT_MASTER := Vector2(450, -1300)
+const STARTER_WATERS := ["harbor", "coast", "island", "coral"]
+const GHOST_SCHOOL_SHARE := 0.4 # Fraction of the three-star roll in the school.
+const BAITS := {
+	"basic": {"name": "하급 미끼", "price": 0, "tiers": [75, 20, 5, 0, 0]},
+	"medium": {"name": "중급 미끼", "price": 70, "tiers": [4, 30, 64, 2, 0]},
+	"high": {"name": "상급 미끼", "price": 450, "fish_needed": 2, "tiers": [0, 0, 40, 34, 26]},
+	"storm": {"name": "뇌광 미끼", "price": -1},
+}
 
 ## Boats the crew can own. One at a time; buying a new one replaces the old.
 ## fuel and stamina are minutes; tier gates the zones (ZONE_NEEDS).
@@ -341,6 +354,8 @@ static func stars(fish: Dictionary) -> int:
 
 ## The model to show for a species: its own if generated, else its stand-in.
 static func model_id(fish: Dictionary) -> String:
+	if fish["id"] == LEGEND_ID:
+		return LEGEND_ID
 	if ResourceLoader.exists("res://assets/models/%s.glb" % fish["id"]):
 		return fish["id"]
 	var proxy: String = fish.get("proxy", "")
@@ -418,6 +433,8 @@ static func fish_by_id(id: String) -> Dictionary:
 
 ## Zones where the species is reasonably common, as display names.
 static func zone_names(fish: Dictionary) -> String:
+	if fish["id"] == LEGEND_ID:
+		return "폭풍 해협"
 	var names: Array[String] = []
 	for z in ZONE_ORDER:
 		if fish["zones"].get(z, 0.0) >= 5.0:
@@ -425,18 +442,49 @@ static func zone_names(fish: Dictionary) -> String:
 	return " · ".join(names)
 
 
-static func pick(zone: String, rng: RandomNumberGenerator) -> Dictionary:
-	var total := 0.0
-	for f in FISH:
-		total += f["zones"].get(zone, 0.0)
-	if total <= 0.0:
-		return FISH[0]
-	var roll := rng.randf() * total
-	for f in FISH:
-		roll -= f["zones"].get(zone, 0.0)
-		if roll <= 0.0:
-			return f
-	return FISH[0]
+static func bait_water_ok(zone: String, bait: String) -> bool:
+	match bait:
+		"storm": return zone == "storm"
+		"high": return zone not in STARTER_WATERS
+	return true
+
+
+## Percent per species. Divide a tier's share among the species present in this water.
+static func catch_odds(zone: String, bait: String, near_ghost := false) -> Dictionary:
+	if not BAITS.has(bait) or not ZONES.has(zone) or not bait_water_ok(zone, bait):
+		return {}
+	if bait == "storm":
+		return {LEGEND_ID: 100.0}
+	var tiers: Array = BAITS[bait].tiers
+	var totals := PackedFloat64Array([0,0,0,0,0])
+	var candidates: Array[Dictionary] = []
+	for fish in FISH:
+		var tier := stars(fish) - 1
+		var weight: float = fish.zones.get(zone, 0.0)
+		if weight > 0 and tiers[tier] > 0 and fish.id != "fish_ghost_anchovy":
+			totals[tier] += weight
+			candidates.append(fish)
+	var available := 0.0
+	for tier in tiers.size():
+		if totals[tier] > 0:
+			available += tiers[tier]
+	var odds := {}
+	for fish in candidates:
+		var tier := stars(fish) - 1
+		var share: float = 100.0 * tiers[tier] / available
+		if tier == 2 and near_ghost and zone == "fog":
+			odds["fish_ghost_anchovy"] = share * GHOST_SCHOOL_SHARE
+			share *= 1.0 - GHOST_SCHOOL_SHARE
+		odds[fish.id] = share * float(fish.zones[zone]) / totals[tier]
+	return odds
+
+
+static func pick(zone: String, rng: RandomNumberGenerator, bait := "medium", near_ghost := false) -> Dictionary:
+	var odds := catch_odds(zone, bait, near_ghost)
+	if odds.is_empty():
+		return {}
+	var index := rng.rand_weighted(PackedFloat32Array(odds.values()))
+	return fish_by_id(odds.keys()[index])
 
 
 ## Landmarks of each zone, generated once from a fixed seed so the world, the
@@ -518,7 +566,7 @@ static func _scatter(rng: RandomNumberGenerator, c: Vector2, rad: float, taken: 
 
 ## Everything the boat can run into.
 static func solids() -> Array:
-	var out: Array = []
+	var out: Array = [{"pos": BAIT_MASTER, "r": 3.3, "land": false}]
 	for z in RING_ZONES:
 		if z == "island":
 			continue

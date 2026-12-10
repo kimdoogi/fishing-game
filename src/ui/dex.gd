@@ -78,7 +78,8 @@ func _card(f: Dictionary, index: int) -> Control:
 	if not known:
 		pic.modulate = Color(0.0, 0.0, 0.0, 0.8)
 	col.add_child(pic)
-	var name_row := HBoxContainer.new()
+	var name_row := HFlowContainer.new()
+	name_row.custom_minimum_size.x = 250
 	name_row.add_theme_constant_override("separation", 6)
 	name_row.add_child(Style.title(f["name"] if known else "???", 26, Style.INK if known else Style.INK_SOFT))
 	if known and not f["id"].begins_with("junk"):
@@ -103,7 +104,10 @@ func _card(f: Dictionary, index: int) -> Control:
 		stats.add_child(Style.chip("cooler", "×%d" % e["count"], Style.INK, 18))
 		col.add_child(stats)
 		info.text = f["desc"]
-	info.visible = known
+	elif f["id"] == Data.LEGEND_ID:
+		# The legend's card hints at the ghost ship once its log has been found.
+		info.text = "은갈치호의 일지: 폭풍 해협, 뇌광 미끼" if game.discoveries.has("ghost") else "전설"
+	info.visible = info.text != ""
 	col.add_child(info)
 	var where := Style.label(Data.zone_names(f).replace(" · ", ", "), 14, Style.SEA_DARK if known else Style.INK_SOFT, 800)
 	where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
