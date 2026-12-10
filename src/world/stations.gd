@@ -34,7 +34,7 @@ static func wood(color: Color, tile := 0.12) -> ShaderMaterial:
 	m.set_shader_parameter("base_color", color)
 	m.set_shader_parameter("line_color", color.darkened(0.4))
 	m.set_shader_parameter("tile", tile)
-	m.set_shader_parameter("water_y", -100.0)
+	m.set_shader_parameter("object_space", true)
 	return m
 
 

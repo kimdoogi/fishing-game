@@ -19,6 +19,9 @@ var _root: Control
 var _box: VBoxContainer
 var _last_sale := -1
 var _tab := "gear"
+var _focus_note := ""
+var _just_found := false
+var _shown_notes: Array = []
 
 
 func _ready() -> void:
@@ -27,10 +30,21 @@ func _ready() -> void:
 	_root = built[0]
 	_box = built[1]
 	_root.visible = false
+	game.changed.connect(_refresh_open_notes)
 
 
-func open(kind: String) -> void:
+func _refresh_open_notes() -> void:
+	if is_open and _kind == "notes" and game.discoveries != _shown_notes:
+		var latest: String = game.discoveries.back() if not game.discoveries.is_empty() else ""
+		_just_found = latest != "" and not _shown_notes.has(latest)
+		_focus_note = latest
+		_rebuild()
+
+
+func open(kind: String, focus_note := "", just_found := false) -> void:
 	_kind = kind
+	_focus_note = focus_note
+	_just_found = just_found
 	_last_sale = -1
 	is_open = true
 	player.input_enabled = false
@@ -49,6 +63,8 @@ func close() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if get_viewport().gui_get_focus_owner() is LineEdit and not event.is_action_pressed("ui_cancel"):
+		return
 	if is_open and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact")):
 		close()
 		get_viewport().set_input_as_handled()
@@ -60,6 +76,13 @@ func _rebuild() -> void:
 		child.queue_free()
 	if _kind == "market":
 		_build_market()
+	elif _kind in ["kit", "notes"]:
+		_box.add_child(Style.header("낚시 가방", "bait", "어창의 물고기를 손질하거나 항해 중 얻은 단서를 읽는다."))
+		_bag_tabs()
+		if _kind == "kit":
+			_build_baits(false)
+		else:
+			_build_notes()
 	else:
 		_build_shop()
 	var foot := HBoxContainer.new()
@@ -197,7 +220,7 @@ func _build_shop() -> void:
 	_box.add_child(head)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
-	for t in [["gear", "장비 업그레이드"], ["boats", "배 사기"]]:
+	for t in [["gear", "장비 업그레이드"], ["boats", "배 사기"], ["baits", "미끼"]]:
 		var b := Button.new()
 		b.text = t[1]
 		b.custom_minimum_size = Vector2(200.0, 46.0)
@@ -214,6 +237,9 @@ func _build_shop() -> void:
 	if _tab == "boats":
 		_build_boats()
 		return
+	if _tab == "baits":
+		_build_baits(true)
+		return
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.custom_minimum_size = Vector2(760.0, 0.0)
@@ -224,12 +250,169 @@ func _build_shop() -> void:
 		grid.add_child(_upgrade_card(key))
 
 
+func _action(parent: Control, title: String, callback: Callable, disabled := false) -> void:
+	var button := Button.new()
+	button.text = title
+	button.disabled = disabled
+	button.pressed.connect(callback)
+	parent.add_child(button)
+
+
+func _build_baits(at_shop: bool) -> void:
+	for id in Data.BAITS:
+		if id == "storm" and not game.discoveries.has("ghost"):
+			continue
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", Style.box(Style.PAPER_DARK, Style.INK_SOFT, 1, 10, 9.0))
+		_box.add_child(card)
+		var col := VBoxContainer.new()
+		card.add_child(col)
+		var row := HBoxContainer.new()
+		col.add_child(row)
+		var count := "무제한" if id == "basic" else "%d개" % game.bait_stock[id]
+		row.add_child(Style.label("%s  ·  %s" % [Data.BAITS[id]["name"], count], 21))
+		row.add_child(_spacer())
+		var selected: bool = id == game.selected_bait
+		_action(row, "장착 중" if selected else "장착", _bait_action.bind("equip", id),
+			selected or (id != "basic" and game.bait_stock[id] < 1))
+		if id == "basic":
+			col.add_child(Style.label("무료 떡밥. 흔한 물고기가 잘 문다.", 17, Style.INK_SOFT))
+			continue
+		var controls := HBoxContainer.new()
+		col.add_child(controls)
+		var index: int = game.bait_ingredient(id)
+		var recipe: String = {"medium": "물고기 1마리", "high": "어획가 350원 이상 1마리", "storm": "유령멸치 1마리"}[id]
+		if index >= 0:
+			recipe = "%s (%d원)" % [game.hold[index]["name"], game.hold[index]["price"]]
+		_action(controls, "%s → %d개 제작" % [recipe, 1 if id == "storm" else 3],
+			_bait_action.bind("craft", id, game.hold[index].duplicate() if index >= 0 else {}), index < 0)
+		if at_shop and id != "storm":
+			var price: int = Data.BAITS[id]["price"]
+			_action(controls, "%d원 · 1개 구매" % price, _bait_action.bind("buy", id), game.money < price)
+	_box.add_child(Style.label("중급은 해역 기본 확률, 상급은 희귀 어종에 유리하다. 챔질에 성공하면 1개 소모.", 16, Style.INK_SOFT))
+
+
+func _bait_action(action: String, id: String, ingredient := {}) -> void:
+	match action:
+		"equip": game.equip_bait(id)
+		"buy": net.act("buy_bait", [id])
+		"craft": net.act("craft_bait", [id, ingredient])
+	_rebuild()
+
+
+func _bag_tabs() -> void:
+	var tabs := TabBar.new()
+	tabs.add_tab("미끼 상자")
+	tabs.add_tab("발견 수첩")
+	tabs.current_tab = 0 if _kind == "kit" else 1
+	tabs.add_theme_font_override("font", Style.font(900))
+	tabs.add_theme_font_size_override("font_size", 21)
+	var active := Style.box(Style.SEA_DARK, Style.GOLD, 0, 8, 10)
+	active.border_width_bottom = 4
+	active.content_margin_left = 20
+	active.content_margin_right = 20
+	var inactive := active.duplicate() as StyleBoxFlat
+	inactive.bg_color = Style.PAPER_DARK
+	inactive.border_color = Style.PAPER_DARK
+	var hover := inactive.duplicate() as StyleBoxFlat
+	hover.bg_color = Style.CREAM
+	tabs.add_theme_stylebox_override("tab_selected", active)
+	tabs.add_theme_stylebox_override("tab_unselected", inactive)
+	tabs.add_theme_stylebox_override("tab_hovered", hover)
+	tabs.add_theme_color_override("font_selected_color", Color.WHITE)
+	tabs.add_theme_color_override("font_unselected_color", Style.INK_SOFT)
+	tabs.add_theme_color_override("font_hovered_color", Style.INK)
+	tabs.tab_changed.connect(func(index: int) -> void:
+		var focused := tabs.has_focus()
+		open("kit" if index == 0 else "notes")
+		if focused:
+			var next_tabs := _box.get_child(1) as TabBar
+			next_tabs.grab_focus())
+	_box.add_child(tabs)
+
+
+func _build_notes() -> void:
+	_shown_notes = game.discoveries.duplicate()
+	if _shown_notes.is_empty():
+		_note_card(_box, "첫 장에 써 둔 꿈", "언젠가 내 손으로 전설을 낚고 낚시왕이 되자.\n오늘은 갈매기항 잔교에서 첫 줄을 던진다.", "")
+		return
+
+	var ids := _shown_notes.duplicate()
+	ids.reverse()
+	var latest: String = ids.front()
+	var focus: String = _focus_note if ids.has(_focus_note) else latest
+	ids.erase(focus)
+	ids.push_front(focus)
+
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size.y = minf(138.0 * ids.size(), 450.0)
+	_box.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 10)
+	scroll.add_child(list)
+	for id in ids:
+		var marker := ""
+		if id == focus:
+			marker = "방금 획득" if _just_found else ("최근 발견" if id == latest else "다시 읽는 기록")
+		var note: Array = game.NOTES[id]
+		_note_card(list, note[0], note[1], marker)
+
+
+func _note_card(parent: Control, title: String, text: String, marker: String) -> void:
+	var highlighted := not marker.is_empty()
+	var card := PanelContainer.new()
+	var paper := Style.box(Color("#fff3cc") if highlighted else Style.CREAM,
+		Style.GOLD_DARK if highlighted else Color("#cebf9d"), 1, 9, 14)
+	if highlighted:
+		paper.border_width_left = 5
+	card.add_theme_stylebox_override("panel", paper)
+	parent.add_child(card)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 5)
+	card.add_child(content)
+	var heading := HBoxContainer.new()
+	content.add_child(heading)
+	heading.add_child(Style.label(title, 22, Style.INK, 900))
+	if highlighted:
+		heading.add_child(_spacer())
+		var tag := PanelContainer.new()
+		var fill := Style.box(Style.GOLD, Color.TRANSPARENT, 0, 5, 2)
+		fill.content_margin_left = 8
+		fill.content_margin_right = 8
+		tag.add_theme_stylebox_override("panel", fill)
+		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		heading.add_child(tag)
+		tag.add_child(Style.label(marker, 16, Style.INK, 800))
+	var body := Style.label(text, 18, Style.INK_SOFT)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(body)
+
+
 func _build_boats() -> void:
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 10)
 	_box.add_child(list)
 	var now: String = "부두 낚시 (배 없음)" if game.boat == "" else Data.BOATS[game.boat]["name"]
-	list.add_child(Style.label("지금: " + now, 19, Style.INK_SOFT, 800))
+	if game.boat == "":
+		list.add_child(Style.label(now, 19, Style.INK_SOFT, 800))
+	else:
+		var row := HBoxContainer.new()
+		list.add_child(row)
+		row.add_child(Style.label("배 이름", 20, Style.INK, 800))
+		var field := LineEdit.new()
+		field.placeholder_text = now
+		field.text = game.ship_name()
+		field.max_length = 18
+		field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(field)
+		var hull_id: String = game.boat
+		var submit := func(value: String) -> void:
+			if net.act("rename_boat", [hull_id, value]):
+				_rebuild()
+		field.text_submitted.connect(submit)
+		_action(row, "이름 저장", func() -> void: submit.call(field.text))
 	for id in Data.BOAT_ORDER:
 		var b: Dictionary = Data.BOATS[id]
 		var card := PanelContainer.new()

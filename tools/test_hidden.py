@@ -27,8 +27,8 @@ class ProcessInfo(ctypes.Structure):
 
 def run():
     args = sys.argv[1:]
-    if not any(arg == "--selftest" or arg.startswith("--shot=") for arg in args):
-        raise SystemExit("Expected --selftest or --shot=<path>")
+    if not any(arg in ("--selftest", "--demo-check") or arg.startswith("--shot=") for arg in args):
+        raise SystemExit("Expected --selftest, --demo-check or --shot=<path>")
     root = Path(__file__).resolve().parents[1]
     package = "GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe"
     godot = Path(os.environ["LOCALAPPDATA"]) / "Microsoft/WinGet/Packages" / package / "Godot_v4.7.2-stable_win64.exe"

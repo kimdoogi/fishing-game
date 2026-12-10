@@ -10,10 +10,9 @@
 extends RefCounted
 
 const Stations := preload("res://src/world/stations.gd")
-const GroundShader := preload("res://src/world/ground.gdshader")
 
-const X0 := -2.6
-const X1 := 2.6
+const X0 := -2.45
+const X1 := 2.45
 const Z0 := 0.4
 const Z1 := 7.0
 const WALL := 0.14
@@ -22,6 +21,10 @@ const SILL := 0.95       # window sill above the floor
 const HEAD := 2.0        # window / door head above the floor
 const Z_WHEEL := 2.9     # wheelhouse | galley
 const Z_BUNK := 5.3      # galley | bunk room
+const DOOR_HEAD := 2.25
+const SIDE_DOOR_Z := 3.68
+const DOOR_WIDTH := 1.4
+const FRONT_DOOR_X := 1.6
 const FLOOR := 0.15      # cabin floor above the deck (covers the hull's rivets)
 
 var visual: Node3D
@@ -123,33 +126,49 @@ func _wall_z(x: float, a: float, b: float, holes: Array, m: Material) -> void:
 
 
 func _floor_and_roof() -> void:
-	var planks := ShaderMaterial.new()
-	planks.shader = GroundShader
-	planks.set_shader_parameter("pattern", 1)
-	planks.set_shader_parameter("base_color", Color(0.66, 0.48, 0.32))
-	planks.set_shader_parameter("line_color", Color(0.4, 0.28, 0.18))
-	planks.set_shader_parameter("tile", 0.22)
-	planks.set_shader_parameter("water_y", -100.0)
+	var planks := Stations.wood(Color(0.66, 0.48, 0.32), 0.22)
 	# Raised a little so the hull's deck rivets stay under it; the crew walks on it.
 	_block(X0 + WALL * 0.5, X1 - WALL * 0.5, -0.12, FLOOR, Z0, Z1, planks)
+	_threshold(Vector3(FRONT_DOOR_X, 0, Z0), Vector3.BACK)
+	for side in [-1.0, 1.0]:
+		_threshold(Vector3(side * (X1 - WALL * 0.5), 0, SIDE_DOOR_Z), Vector3.LEFT * side)
 	# Roof slab with an overhang, and a blue band under the eaves.
 	_block(X0 - 0.15, X1 + 0.15, HEIGHT, HEIGHT + 0.16, Z0 - 0.3, Z1 + 0.15, Stations.mat(Color(0.82, 0.84, 0.86), 0.7))
 	Stations.box(visual, Vector3(X1 - X0 + 0.32, 0.06, Z1 - Z0 + 0.47),
 		Vector3(0.0, y0 + HEIGHT + 0.19, (Z0 + Z1) * 0.5 - 0.075), Stations.mat(Color(0.8, 0.2, 0.15), 0.6))
 
 
+## The top of the sloping sill meets the raised cabin floor exactly at its edge.
+func _threshold(edge: Vector3, inward: Vector3) -> void:
+	var run := 0.55
+	var rise := Vector3.UP * FLOOR + inward * run
+	var up := (Vector3.UP - inward * (FLOOR / run)).normalized()
+	var along := rise.normalized()
+	var axes := Basis(up.cross(along), up, along)
+	var size := Vector3(DOOR_WIDTH, 0.08, rise.length())
+	var pos := edge + Vector3.UP * (y0 + FLOOR) - rise * 0.5 - up * (size.y * 0.5)
+	var sill := Stations.box(visual, size, pos, Stations.mat(Color(0.36, 0.40, 0.41)))
+	sill.basis = axes
+	var collider := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	collider.shape = box
+	collider.transform = sill.transform
+	ghost.add_child(collider)
+
+
 func _outer_walls() -> void:
-	# Front: three big windows to steer by.
-	_wall_x(Z0, X0, X1, [[-2.3, -0.9, SILL, HEAD, true], [-0.7, 0.7, SILL, HEAD, true], [0.9, 2.3, SILL, HEAD, true]], _white)
+	# Bridge entry on the foredeck beside the two forward windows.
+	_wall_x(Z0, X0, X1, [[-2.3, -0.9, SILL, HEAD, true], [-0.7, 0.7, SILL, HEAD, true], [FRONT_DOOR_X - DOOR_WIDTH * 0.5, FRONT_DOOR_X + DOOR_WIDTH * 0.5, 0.0, DOOR_HEAD]], _white)
 	# Sides: wheelhouse windows, a door into the galley on each side, portholes aft.
 	for x in [X0, X1]:
-		_wall_z(x, Z0, Z1, [[0.8, 2.6, SILL, HEAD, true], [3.05, 3.95, 0.0, HEAD]], _white)
+		_wall_z(x, Z0, Z1, [[0.8, 2.6, SILL, HEAD, true], [SIDE_DOOR_Z - DOOR_WIDTH * 0.5, SIDE_DOOR_Z + DOOR_WIDTH * 0.5, 0.0, DOOR_HEAD]], _white)
 	_wall_x(Z1, X0, X1, [], _white)
 	# Blue band round the outside at window-head height.
 	for s in [-1.0, 1.0]:
-		Stations.box(visual, Vector3(0.03, 0.16, Z1 - Z0), Vector3(s * (X1 + WALL * 0.5 + 0.015), y0 + HEAD + 0.18, (Z0 + Z1) * 0.5), _trim)
-	Stations.box(visual, Vector3(X1 - X0, 0.16, 0.03), Vector3(0.0, y0 + HEAD + 0.18, Z0 - WALL * 0.5 - 0.015), _trim)
-	Stations.box(visual, Vector3(X1 - X0, 0.16, 0.03), Vector3(0.0, y0 + HEAD + 0.18, Z1 + WALL * 0.5 + 0.015), _trim)
+		Stations.box(visual, Vector3(0.03, 0.16, Z1 - Z0), Vector3(s * (X1 + WALL * 0.5 + 0.015), y0 + DOOR_HEAD + 0.09, (Z0 + Z1) * 0.5), _trim)
+	Stations.box(visual, Vector3(X1 - X0, 0.16, 0.03), Vector3(0.0, y0 + DOOR_HEAD + 0.09, Z0 - WALL * 0.5 - 0.015), _trim)
+	Stations.box(visual, Vector3(X1 - X0, 0.16, 0.03), Vector3(0.0, y0 + DOOR_HEAD + 0.09, Z1 + WALL * 0.5 + 0.015), _trim)
 	# Portholes on the bunk room, both sides and the back.
 	for p in [[X0 - 0.08, 6.15, 90.0], [X1 + 0.08, 6.15, 90.0], [-1.2, Z1 + 0.08, 0.0], [1.2, Z1 + 0.08, 0.0]]:
 		var disc := Stations.cyl(visual, 0.22, 0.04, Vector3(p[0], y0 + 1.45, p[1]), Stations.mat(Color(0.25, 0.45, 0.65), 0.1), 16)
@@ -169,7 +188,7 @@ func _outer_walls() -> void:
 
 func _partitions() -> void:
 	# Wheelhouse | galley: open doorway in the middle.
-	_wall_x(Z_WHEEL, X0 + WALL, X1 - WALL, [[-0.5, 0.5, 0.0, HEAD]], _inner)
+	_wall_x(Z_WHEEL, X0 + WALL, X1 - WALL, [[-0.75, 0.75, 0.0, DOOR_HEAD]], _inner)
 	# Galley | bunk room: doorway on the starboard side.
 	_wall_x(Z_BUNK, X0 + WALL, X1 - WALL, [[1.15, 2.15, 0.0, HEAD]], _inner)
 

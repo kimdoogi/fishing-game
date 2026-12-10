@@ -16,7 +16,7 @@ const UPGRADES: Dictionary = {
 	"rod": {"name": "낚싯대", "desc": "지친 물고기를 더 빨리 감는다", "prices": [300, 900, 2500]},
 	"reel": {"name": "릴", "desc": "더 멀리 던지고 줄이 길어진다", "prices": [250, 800, 2200]},
 	"line": {"name": "낚싯줄", "desc": "장력이 천천히 올라 잘 안 끊어진다", "prices": [200, 700, 2000]},
-	"bait": {"name": "미끼", "desc": "입질이 빨라지고 큰 놈이 잘 문다", "prices": [150, 600, 1800]},
+	"bait": {"name": "미끼 손질", "desc": "입질이 빨라지고 같은 종의 큰 놈이 잘 문다", "prices": [150, 600, 1800]},
 	"engine": {"name": "엔진", "desc": "배가 빨라진다", "prices": [800, 2400, 6000]},
 	"hold": {"name": "어창", "desc": "물고기를 6마리 더 싣는다", "prices": [500, 1500, 4000]},
 	"tank": {"name": "연료 탱크", "desc": "연료 +3분. 더 멀리 나갔다 올 수 있다", "prices": [600, 1800, 4500]},
@@ -36,6 +36,112 @@ var rewarded: Array = []      # encyclopedia milestones already paid
 var fullness := 100.0         # 0 starving .. 100 full
 var snacks: Dictionary = {"kimbap": 1, "cup_noodle": 0}
 var buffs: Dictionary = {}    # buff id -> seconds left
+
+var boat_name := ""
+
+func ship_name() -> String:
+	return boat_name if not boat_name.is_empty() else str(Data.BOATS.get(boat, {}).get("name", "배"))
+
+
+func rename_boat(id: String, value: String) -> bool:
+	var clean := value.strip_edges().replace("\n", " ").replace("\r", " ").replace("\t", " ").left(18)
+	if boat == "" or boat != id or clean.is_empty():
+		return false
+	boat_name = clean
+	changed.emit()
+	return true
+
+
+const NOTES := {
+	"sighting": ["안개 속 은갈치호", "사라진 배가 안개 속에 떠 있다. 옆에 배를 묶고 선미 선실을 조사해 보자."],
+	"ghost_chest": ["선실의 보급 상자", "마른 기름종이 속에서 상급 미끼 2개를 찾아 크루의 미끼 상자에 넣었다."],
+	"bottle": ["유리병 속 해도", "닳은 종이의 북서쪽, 산호 여울에 붉은 ×가 있다. ‘야자섬 사이로 부러진 돛대가 보이면 닻을 내려라.’"],
+	"wreck": ["난파선의 선원 수첩", "선원의 유해 곁에 놓인 수첩. ‘선명은 은갈치호. 안개 군도 등대 너머에서 어제도 우리와 같은 이름의 배를 봤다.’"],
+	"ghost": ["은갈치호의 마지막 일지", "선미 선실에서 선장의 유해 곁에 남은 일지를 찾았다. ‘선미의 창백한 어군은 유령멸치다. 한 마리를 어창에 넣고 뇌광 미끼로 손질해라. 폭풍 해협에서 그것을 물었던 청새치의 등에는 번개가 흘렀다.’"],
+	"legend": ["낚시왕의 첫 전설", "은갈치호가 놓쳤던 번개를 먹은 청새치를 낚았다. 크기와 포획 기록이 도감에 남았다."],
+}
+var discoveries: Array[String] = []
+var harbor_hooks := 0
+var bait_stock := {"medium": 0, "high": 0, "storm": 0}
+var selected_bait := "basic"
+var _hook_rng := RandomNumberGenerator.new()
+
+
+func discover(id: String) -> void:
+	if NOTES.has(id) and not discoveries.has(id):
+		discoveries.append(id)
+		if id == "ghost_chest":
+			bait_stock["high"] += 2
+		changed.emit()
+
+
+func equip_bait(id: String) -> bool:
+	if id != "basic" and bait_stock.get(id, 0) <= 0:
+		return false
+	selected_bait = id
+	return true
+
+
+## Only the host rolls a hook and spends the crew's bait.
+func hook_result(zone: String, bait: String, near_ghost: bool) -> String:
+	if not Data.BAITS.has(bait) or (bait != "basic" and bait_stock.get(bait, 0) <= 0):
+		return "no_bait"
+	if zone == "harbor" and bait != "storm" and not discoveries.has("bottle"):
+		harbor_hooks += 1
+		if harbor_hooks >= 4 or (harbor_hooks > 1 and _hook_rng.randf() < 0.25):
+			discover("bottle")
+			return "bottle"
+	var fish := Data.pick(zone, _hook_rng, bait, near_ghost)
+	if fish.is_empty():
+		return "wrong_water"
+	if bait != "basic":
+		bait_stock[bait] -= 1
+		if selected_bait == bait and bait_stock[bait] == 0:
+			selected_bait = "basic"
+		changed.emit()
+	return fish["id"]
+
+
+func buy_bait(id: String) -> bool:
+	if id not in ["medium", "high"]:
+		return false
+	var price: int = Data.BAITS[id]["price"]
+	if money < price:
+		return false
+	money -= price
+	bait_stock[id] += 1
+	changed.emit()
+	return true
+
+
+func bait_ingredient(id: String) -> int:
+	var cheapest := -1
+	for i in hold.size():
+		var item: Dictionary = hold[i]
+		if item["id"].begins_with("junk") or item["id"] == Data.LEGEND_ID:
+			continue
+		match id:
+			"medium", "high":
+				if id == "high" and item["price"] < 350:
+					continue
+			"storm":
+				if not discoveries.has("ghost") or item["id"] != "fish_ghost_anchovy":
+					continue
+			_:
+				return -1
+		if cheapest < 0 or item["price"] < hold[cheapest]["price"]:
+			cheapest = i
+	return cheapest
+
+
+func craft_bait(id: String, ingredient: Dictionary) -> bool:
+	var index := bait_ingredient(id)
+	if index < 0 or hold[index] != ingredient:
+		return false
+	hold.remove_at(index)
+	bait_stock[id] += 1 if id == "storm" else 3
+	changed.emit()
+	return true
 
 ## Sea chart: which 50 m cells have been seen, and the dotted trail behind the boat.
 const MAP_MIN := Vector2(-1750.0, -4250.0)
@@ -101,9 +207,10 @@ const SAVE_VERSION := 1
 
 func crew_dict(with_chart := true) -> Dictionary:
 	var d := {
-		"money": money, "hold": hold.duplicate(true), "boat": boat, "fuel": fuel, "stamina": stamina,
+		"money": money, "hold": hold.duplicate(true), "boat": boat, "boat_name": boat_name, "fuel": fuel, "stamina": stamina,
 		"levels": levels.duplicate(), "bonus_fish": bonus_fish, "dex": dex.duplicate(true),
 		"rewarded": rewarded.duplicate(),
+		"discoveries": discoveries.duplicate(), "harbor_hooks": harbor_hooks, "bait_stock": bait_stock.duplicate(),
 	}
 	if with_chart:
 		d["explored"] = chart_blob()
@@ -115,12 +222,22 @@ func crew_dict(with_chart := true) -> Dictionary:
 
 
 func load_crew(d: Dictionary) -> void:
+	discoveries.clear()
+	for note in d.get("discoveries", []):
+		if NOTES.has(note):
+			discoveries.append(note)
+	harbor_hooks = int(d.get("harbor_hooks", 0))
+	for id in bait_stock:
+		bait_stock[id] = maxi(0, int(d.get("bait_stock", {}).get(id, 0)))
+	if selected_bait != "basic" and bait_stock[selected_bait] == 0:
+		selected_bait = "basic"
 	money = int(d.get("money", money))
 	hold = d.get("hold", hold).duplicate(true)
 	for it in hold:
 		it["cm"] = float(it.get("cm", 0.0))
 		it["price"] = int(it.get("price", 0))
 	boat = d.get("boat", boat)
+	boat_name = str(d.get("boat_name", "")).left(18)
 	fuel = float(d.get("fuel", fuel))
 	stamina = float(d.get("stamina", stamina))
 	for k in d.get("levels", {}):
@@ -156,10 +273,12 @@ func load_chart(blob: String) -> void:
 
 
 func personal_dict() -> Dictionary:
-	return {"fullness": snappedf(fullness, 0.1), "snacks": snacks.duplicate(), "buffs": buffs.duplicate()}
+	return {"fullness": snappedf(fullness, 0.1), "snacks": snacks.duplicate(), "buffs": buffs.duplicate(), "bait": selected_bait}
 
 
 func load_personal(d: Dictionary) -> void:
+	selected_bait = "basic"
+	equip_bait(d.get("bait", "basic"))
 	fullness = float(d.get("fullness", 100.0))
 	snacks = {"kimbap": 0, "cup_noodle": 0}
 	for k in d.get("snacks", {}):
@@ -408,6 +527,7 @@ func buy_boat(id: String) -> bool:
 		return false
 	money -= Data.BOATS[id]["price"]
 	boat = id
+	boat_name = ""
 	fuel = fuel_max()
 	stamina = stamina_max()
 	changed.emit()
@@ -454,6 +574,8 @@ func pay_tow() -> int:
 ## Note a landed fish in the encyclopedia. Says whether it was a first, a record,
 ## a first of its variant, and any milestone prize it unlocked.
 func record(fish: Dictionary, cm: float, variant := "normal") -> Dictionary:
+	if fish["id"] == Data.LEGEND_ID:
+		discover("legend")
 	var entry: Dictionary = dex.get(fish["id"], {"count": 0, "best": 0.0, "variants": {}})
 	var first: bool = entry["count"] == 0
 	var best: bool = not first and cm > entry["best"]

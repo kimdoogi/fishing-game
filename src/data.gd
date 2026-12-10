@@ -101,10 +101,10 @@ const LOOKS: Dictionary = {
 ## Roster and numbers: docs/design/game-design.md section 6.
 const FISH: Array = [
 	{"id": "fish_horse_mackerel", "name": "전갱이", "min": 18.0, "max": 38.0, "price": 40, "strength": 0.25, "proxy": "",
-		"zones": {"harbor": 30.0, "coast": 30.0, "island": 10.0, "coral": 10.0},
+		"zones": {"harbor": 30.0, "coast": 30.0, "island": 10.0, "coral": 10.0, "fog": 12.0, "ice": 16.0, "trench": 18.0, "beyond": 18.0},
 		"desc": "고등어로 오해받는 데 지쳤다."},
 	{"id": "fish_mackerel", "name": "고등어", "min": 25.0, "max": 48.0, "price": 60, "strength": 0.35, "proxy": "",
-		"zones": {"harbor": 10.0, "coast": 32.0, "island": 14.0, "deep": 12.0, "fog": 8.0, "storm": 6.0},
+		"zones": {"harbor": 10.0, "coast": 32.0, "island": 14.0, "deep": 12.0, "fog": 8.0, "storm": 6.0, "ice": 12.0, "trench": 12.0, "beyond": 12.0},
 		"desc": "등의 물결무늬는 자기도 왜 있는지 모른다."},
 	{"id": "fish_rockfish", "name": "우럭", "min": 22.0, "max": 55.0, "price": 110, "strength": 0.45, "proxy": "",
 		"zones": {"harbor": 26.0, "coast": 10.0, "island": 16.0, "fog": 14.0},
@@ -259,7 +259,17 @@ const FISH: Array = [
 	{"id": "junk_boot", "name": "장화", "min": 27.0, "max": 27.0, "price": 1, "strength": 0.08, "proxy": "",
 		"zones": {"harbor": 12.0, "coast": 5.0, "island": 3.0, "deep": 2.0, "fog": 6.0, "ice": 4.0},
 		"desc": "한 짝뿐이다. 나머지 한 짝은 누가 신고 있을까."},
+	{"id": "legend_storm_marlin", "name": "번개를 먹은 청새치", "min": 350.0, "max": 620.0, "price": 14000, "strength": 1.35, "proxy": "fish_marlin",
+		"zones": {}, "desc": "폭풍이 칠 때마다 등지느러미에 번갯불이 한 줄씩 남는다."},
 ]
+
+const LEGEND_ID := "legend_storm_marlin"
+const BAITS := {
+	"basic": {"name": "하급 미끼", "price": 0, "factors": [3.0, 1.0, 0.3, 0.04, 0.008]},
+	"medium": {"name": "중급 미끼", "price": 70, "factors": [1.0, 1.0, 1.0, 1.0, 1.0]},
+	"high": {"name": "상급 미끼", "price": 450, "factors": [0.04, 0.12, 0.8, 3.0, 8.0]},
+	"storm": {"name": "뇌광 미끼", "price": -1},
+}
 
 ## Boats the crew can own. One at a time; buying a new one replaces the old.
 ## fuel and stamina are minutes; tier gates the zones (ZONE_NEEDS).
@@ -341,6 +351,8 @@ static func stars(fish: Dictionary) -> int:
 
 ## The model to show for a species: its own if generated, else its stand-in.
 static func model_id(fish: Dictionary) -> String:
+	if fish["id"] == LEGEND_ID:
+		return LEGEND_ID
 	if ResourceLoader.exists("res://assets/models/%s.glb" % fish["id"]):
 		return fish["id"]
 	var proxy: String = fish.get("proxy", "")
@@ -418,6 +430,8 @@ static func fish_by_id(id: String) -> Dictionary:
 
 ## Zones where the species is reasonably common, as display names.
 static func zone_names(fish: Dictionary) -> String:
+	if fish["id"] == LEGEND_ID:
+		return "폭풍 해협"
 	var names: Array[String] = []
 	for z in ZONE_ORDER:
 		if fish["zones"].get(z, 0.0) >= 5.0:
@@ -425,18 +439,21 @@ static func zone_names(fish: Dictionary) -> String:
 	return " · ".join(names)
 
 
-static func pick(zone: String, rng: RandomNumberGenerator) -> Dictionary:
-	var total := 0.0
+static func pick(zone: String, rng: RandomNumberGenerator, bait := "medium", near_ghost := false) -> Dictionary:
+	if bait == "storm":
+		return fish_by_id(LEGEND_ID) if zone == "storm" else {}
+	if near_ghost and zone == "fog" and rng.randf() < 0.40:
+		return fish_by_id("fish_ghost_anchovy")
+	var candidates: Array[Dictionary] = []
+	var weights := PackedFloat32Array()
 	for f in FISH:
-		total += f["zones"].get(zone, 0.0)
-	if total <= 0.0:
-		return FISH[0]
-	var roll := rng.randf() * total
-	for f in FISH:
-		roll -= f["zones"].get(zone, 0.0)
-		if roll <= 0.0:
-			return f
-	return FISH[0]
+		var base: float = f["zones"].get(zone, 0.0)
+		if base > 0.0 and f["id"] != "fish_ghost_anchovy":
+			candidates.append(f)
+			weights.append(base * BAITS[bait]["factors"][stars(f) - 1])
+	if candidates.is_empty():
+		return {}
+	return candidates[rng.rand_weighted(weights)]
 
 
 ## Landmarks of each zone, generated once from a fixed seed so the world, the

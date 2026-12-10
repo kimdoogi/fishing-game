@@ -127,6 +127,7 @@ func _ready() -> void:
 	regions.name = "Regions"
 	regions.ocean = ocean
 	add_child(regions)
+	boat.ghost_ship = regions.ghost_ship
 
 	atmosphere = AtmosphereScript.new()
 	atmosphere.name = "Atmosphere"
@@ -154,6 +155,7 @@ func _ready() -> void:
 	fishing.player = player
 	fishing.ocean = ocean
 	fishing.game = game
+	fishing.regions = regions
 	player.add_child(fishing)
 
 	thumbs = ThumbsScript.new()
@@ -263,6 +265,9 @@ func _setup_input() -> void:
 	_add_key("dex", KEY_TAB)
 	_add_key("tow", KEY_T)
 	_add_key("eat", KEY_H)
+	_add_key("tackle", KEY_B)
+	_add_key("inspect_wreck", KEY_F)
+	_add_key("untie", KEY_G)
 
 
 func _setup_environment() -> void:
@@ -625,17 +630,47 @@ func _overlay_open() -> bool:
 func _toggle(o: CanvasLayer) -> void:
 	if o.is_open:
 		o.close()
-	elif not _overlay_open() and fishing.state != FishingScript.State.BITE \
-			and fishing.state != FishingScript.State.FIGHT:
+	elif not _overlay_open() and fishing.state not in [FishingScript.State.BITE, FishingScript.State.HOOKING, FishingScript.State.FIGHT]:
 		o.open()
 
 
 func _input(event: InputEvent) -> void:
+	if get_viewport().gui_get_focus_owner() is LineEdit:
+		return
+	if event.is_action_pressed("tackle") and not fishing.busy() and not player.peeking():
+		if menu.is_open:
+			menu.close()
+		elif not _overlay_open():
+			menu.open("kit")
+		get_viewport().set_input_as_handled()
+		return
+	if not _overlay_open() and not fishing.busy() and not player.peeking():
+		if event.is_action_pressed("untie") and player.aboard and regions.ghost_ship.tied:
+			net.boat_cmd("untie")
+			get_viewport().set_input_as_handled()
+			return
+		if event.is_action_pressed("inspect_wreck"):
+			var site := _discovery_site()
+			if site != "":
+				match site:
+					"tie", "board_ghost", "return_ship":
+						net.boat_cmd(site)
+					"chest":
+						var fresh: bool = not game.discoveries.has("ghost_chest")
+						net.act("discover", ["ghost_chest"])
+						player.say("상급 미끼 2개 획득" if fresh else "이미 비운 상자다")
+					"captain", "wreck":
+						var note_id := "ghost" if site == "captain" else "wreck"
+						var new_note: bool = not game.discoveries.has(note_id)
+						net.act("discover", [note_id])
+						menu.open("notes", note_id, new_note)
+				get_viewport().set_input_as_handled()
+				return
 	if player.peeking() and (event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel")):
 		player.peek_tank = null
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed("tow") and player.aboard and boat.has_boat() and not boat.moored \
+	if event.is_action_pressed("tow") and not regions.ghost_ship.tied and player.aboard and boat.has_boat() and not boat.moored \
 			and not _overlay_open():
 		_tow()
 		get_viewport().set_input_as_handled()
@@ -675,16 +710,50 @@ func _near(point: Vector3) -> bool:
 	return d.length() < TRADE_REACH
 
 
+func _discovery_site() -> String:
+	var p := player.global_position
+	var ship: Node3D = regions.ghost_ship
+	if player.on_ghost:
+		var site: String = ship.site(player.body.global_position)
+		return "return_ship" if site == "return" else site
+	if player.aboard:
+		if ship.tied:
+			return "board_ghost"
+		if regions.near_ghost(boat.global_position, 42.0):
+			return "tie"
+	if Vector2(p.x, p.z).distance_to(regions.wreck_pos) <= 36.0:
+		return "wreck"
+	return ""
+
+
+func cross_gangway(boarding: bool) -> void:
+	var ship: Node3D = regions.ghost_ship
+	player.at_helm = false
+	player.look_pitch = -0.08
+	if boarding:
+		player._place(false, ship.to_global(ship.entry_point()))
+		player.on_ghost = true
+		var dir: Vector3 = ship.to_global(ship.CABIN) - player.body.global_position
+		player.look_yaw = atan2(-dir.x, -dir.z)
+		player.say("은갈치호 · 선미 선실을 조사해 보자")
+	else:
+		player._place(true, boat.GHOST_ORIGIN + boat.gangway_local)
+		player.look_yaw = -PI/2
+		player.say("‘%s’에 돌아왔다" % game.ship_name())
+
+
 func _on_bumped(strength: float) -> void:
 	player.shake(clampf(strength * 0.12, 0.15, 0.8))
 	player.say("쿵! 배가 부딪쳤다")
 
 
 func _on_game_changed() -> void:
+	regions.ghost_ship.open_chest = game.discoveries.has("ghost_chest")
 	boat.speed_mult = 1.0 + 0.25 * game.level("engine")
 	# A new boat was bought: swap it in at the berth.
 	if game.boat != boat.hull_id:
-		if player.aboard:
+		net.ghost_visitors.clear()
+		if player.aboard or player.on_ghost:
 			player.at_helm = false
 			player._place(false, harbor.pier_exit)
 		boat.set_hull(game.boat)
@@ -692,10 +761,25 @@ func _on_game_changed() -> void:
 
 
 func _hint() -> String:
-	if _overlay_open() or player.at_helm:
+	if _overlay_open():
 		return ""
 	if fishing.busy():
 		return fishing.status
+	match _discovery_site():
+		"wreck": return "[F] 난파선 선원의 유품 조사"
+		"tie": return "[F] 유령선에 ‘%s’ 묶기" % game.ship_name()
+		"board_ghost":
+			var berth := "[F] 유령선에 탑승하기    [G] 유령선에서 배 풀기"
+			if player.at_helm:
+				return "[E] 키 놓기    " + berth
+			if player.near_helm():
+				return "[E] 키 잡기    " + berth
+			return berth
+		"return_ship": return "[F] ‘%s’에 탑승하기" % game.ship_name()
+		"captain": return "[F] 선장의 유해 · 일지 읽기"
+		"chest": return "[F] 빈 상자 살펴보기" if game.discoveries.has("ghost_chest") else "[F] 보급 상자 열기"
+	if player.at_helm:
+		return ""
 	if player.peeking():
 		return "[E] 그만 보기"
 	var st := _near_station()
@@ -717,7 +801,7 @@ func _hint() -> String:
 	if _near(harbor.shop_point):
 		return "[E] 낚시점 — 장비·배 업그레이드"
 	if player.can_board():
-		return "[E] 배에 타기"
+		return "[E] ‘%s’에 탑승하기" % game.ship_name()
 	if player.can_disembark():
 		return "[E] 부두에 내리기"
 	return fishing.status
@@ -749,6 +833,9 @@ func _process(dt: float) -> void:
 	if _reveal_t <= 0.0:
 		_reveal_t = 0.4
 		var here: Vector3 = player.global_position
+		if net.in_session and not game.discoveries.has("sighting") and regions.near_ghost(here, 48.0):
+			net.act("discover", ["sighting"])
+			player.say("은갈치호 발견! 가까이 다가가 [F]로 배를 묶자")
 		game.reveal(Vector2(here.x, here.z))
 		if not boat.moored and net.is_host():
 			game.add_trail(Vector2(boat.global_position.x, boat.global_position.z))
@@ -784,6 +871,19 @@ func _process(dt: float) -> void:
 			get_tree().quit()
 
 
+func _boarding_demo(folder: String) -> void:
+	# Disposable solo scenario. Buying and naming go through the normal crew actions.
+	game.money = Data.BOATS["deepsea"]["price"]
+	net.act("buy_boat", ["deepsea"])
+	net.act("rename_boat", ["deepsea", "돼지호"])
+	game.discover("bottle")
+	game.discover("wreck")
+	var ok: bool = await preload("res://tools/ghost_boarding_demo.gd").new().run(self, true, folder)
+	print("BOARDING COMPLETE ", ok, " ", game.ship_name())
+	if "--demo-check" in OS.get_cmdline_user_args():
+		get_tree().quit(0 if ok else 1)
+
+
 func _parse_args() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var kv := arg.split("=", true, 1)
@@ -798,6 +898,8 @@ func _parse_args() -> void:
 				_join_addr = val if val != "" else "127.0.0.1"
 			"--slot":
 				slot = int(val)
+			"--ghost-boarding":
+				_boarding_demo.call_deferred(val)
 			"--nettest":
 				_nettest = val
 			"--title":
@@ -818,7 +920,9 @@ func _parse_args() -> void:
 					game.record(f, lerpf(f["min"], f["max"], 0.6))
 					game.record(f, lerpf(f["min"], f["max"], 0.3))
 			"--open":
-				if val == "boats":
+				if val == "kit" or val == "notes":
+					menu.open(val)
+				elif val == "boats":
 					menu._tab = "boats"
 					menu.open("shop")
 				elif val == "market" or val == "shop":
@@ -1172,4 +1276,6 @@ func _selftest() -> void:
 	await _tap("interact")
 	await _wait(0.3)
 	print("SELFTEST napped rested=", game.buffs.has("rested"))
-	get_tree().quit()
+	var cabin_ok: bool = await preload("res://tools/deckhouse_test.gd").new().run(self)
+	var legends_ok: bool = await preload("res://tools/legend_test.gd").new().run(self)
+	get_tree().quit(0 if cabin_ok and legends_ok else 1)

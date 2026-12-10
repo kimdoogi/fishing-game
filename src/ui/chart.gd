@@ -215,7 +215,7 @@ func _fill_side(zone: String) -> void:
 	var total := 0
 	var got := 0
 	for f in Data.FISH:
-		if f["zones"].get(zone, 0.0) >= 5.0:
+		if _listed(f, zone):
 			total += 1
 			got += int(game.caught(f["id"]))
 	var need: String = game.zone_block(zone)
@@ -227,7 +227,7 @@ func _fill_side(zone: String) -> void:
 	_side.add_child(Style.label("여기서 잡히는 물고기  %d / %d" % [got, total], 19, Style.INK, 900))
 	var any := false
 	for f in Data.FISH:
-		if f["zones"].get(zone, 0.0) < 5.0:
+		if not _listed(f, zone):
 			continue
 		any = true
 		var caught: bool = game.caught(f["id"])
@@ -247,6 +247,12 @@ func _fill_side(zone: String) -> void:
 		_side.add_child(line)
 	if not any:
 		_side.add_child(Style.label("낚시할 곳이 아니다.", 17, Style.INK_SOFT, 600))
+
+
+func _listed(fish: Dictionary, zone: String) -> bool:
+	if fish["id"] == Data.LEGEND_ID:
+		return zone == "storm" and game.discoveries.has("ghost")
+	return fish["zones"].get(zone, 0.0) >= 5.0
 
 
 func _on_map_input(event: InputEvent) -> void:

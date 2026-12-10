@@ -85,7 +85,8 @@ func _card(f: Dictionary, index: int) -> Control:
 	if not known:
 		pic.modulate = Color(0.0, 0.0, 0.0, 0.8)
 	col.add_child(pic)
-	var name_row := HBoxContainer.new()
+	var name_row := HFlowContainer.new()
+	name_row.custom_minimum_size.x = 250
 	name_row.add_theme_constant_override("separation", 6)
 	name_row.add_child(Style.label(f["name"] if known else "???", 24, Style.INK, 900))
 	if known and not f["id"].begins_with("junk"):
@@ -105,6 +106,8 @@ func _card(f: Dictionary, index: int) -> Control:
 	if known:
 		var e: Dictionary = game.dex[f["id"]]
 		info.text = "최대 %dcm · %d마리\n%s\n%s" % [int(e["best"]), e["count"], Data.zone_names(f), f["desc"]]
+	elif f["id"] == Data.LEGEND_ID:
+		info.text = "은갈치호의 일지 · 폭풍 해협에서 뇌광 미끼를 물었다." if game.discoveries.has("ghost") else "전설의 기록은 아직 비어 있다."
 	else:
 		info.text = "소문: %s에서 봤다는 사람이 있다." % Data.zone_names(f)
 	col.add_child(info)

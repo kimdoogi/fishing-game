@@ -25,6 +25,7 @@ var body: CharacterBody3D
 var cam: Camera3D
 var look_yaw := 0.0       # on board this is relative to the boat's heading
 var look_pitch := 0.0
+var on_ghost := false
 var aboard := false
 var at_helm := false
 var input_enabled := true
@@ -77,6 +78,7 @@ func _ready() -> void:
 
 
 func _place(on_boat: bool, pos: Vector3) -> void:
+	on_ghost = false
 	aboard = on_boat
 	body.collision_mask = BoatScript.GHOST_LAYER if on_boat else WORLD_LAYER
 	body.global_position = pos
@@ -118,6 +120,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("interact"):
 		_interact()
+	elif at_helm and boat.ghost_ship.tied:
+		return
 	elif at_helm and event.is_action_pressed("engine"):
 		if boat.rowing:
 			say("나룻배는 엔진이 없다. W/S를 누르고 있으면 노를 젓는다")
@@ -152,7 +156,7 @@ func peeking() -> bool:
 
 
 func can_board() -> bool:
-	if aboard or not boat.has_boat():
+	if on_ghost or aboard or not boat.has_boat():
 		return false
 	var gang: Vector3 = boat.global_transform * boat.gangway_local
 	var d := body.global_position - gang
@@ -161,7 +165,7 @@ func can_board() -> bool:
 
 
 func _interact() -> void:
-	if locked or peeking():
+	if on_ghost or locked or peeking():
 		return
 	if at_helm:
 		at_helm = false
@@ -247,7 +251,10 @@ func _physics_process(dt: float) -> void:
 	_prev_pos = _curr_pos
 	_curr_pos = body.global_position
 	# Fell off the quay: fish them out.
-	if not aboard and body.global_position.y < -0.8:
+	if on_ghost and body.global_position.y < 0.0:
+		_place(false, boat.ghost_ship.to_global(boat.ghost_ship.entry_point()))
+		on_ghost = true
+	elif not aboard and body.global_position.y < -0.8:
 		_place(false, respawn_point)
 		say("풍덩! 부두로 건져 올려졌다")
 

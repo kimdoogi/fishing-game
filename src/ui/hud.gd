@@ -262,6 +262,8 @@ func _build_card() -> void:
 	_card_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	frame.add_child(_card_pic)
 	_card_title = Style.label("", 36, Style.INK, 900)
+	_card_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_card_title.custom_minimum_size.x = 340.0
 	col.add_child(_card_title)
 	_card_stars = HBoxContainer.new()
 	_card_stars.add_theme_constant_override("separation", 2)
@@ -291,7 +293,7 @@ func _build_keys() -> void:
 	row.offset_bottom = -20.0
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
-	for pair in [["M", "해도"], ["Tab", "도감"], ["Q", "낚싯대"]]:
+	for pair in [["M", "해도"], ["Tab", "도감"], ["Q", "낚싯대"], ["B", "미끼·수첩"]]:
 		row.add_child(Style.keycap(pair[0], 16))
 		row.add_child(Style.hud_label(pair[1] + "   ", 17, Color(1, 1, 1, 0.85), 700))
 

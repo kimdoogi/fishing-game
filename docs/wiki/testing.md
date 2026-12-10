@@ -14,6 +14,22 @@
 
 자동 그래픽 검증은 프로젝트 루트에서 `tools/test_hidden.py`를 사용한다. 별도 Windows 데스크톱에서 GPU 렌더링과 합성 입력을 실행하며, 사용자의 데스크톱으로 전환하지 않는다. 테스트가 끝나면 로그와 지정한 PNG를 확인한다.
 
+### 유령선에 묶고 돼지호로 돌아오기
+
+```powershell
+& $GD --path . --resolution 1280x720 -- --ghost-boarding
+```
+
+별도 솔로 시연에서 돼지호를 구매해 은갈치호 옆에 둔다. F로 계류·승선한 뒤 선미 선실로 걸어가 상자와 일지를 조사하고, 돼지호로 돌아온 상태에서 조작을 넘긴다. F로 다시 탑승하거나 G로 줄을 풀 수 있다.
+
+### 은갈치호에서 전설 청새치까지 시연
+
+```powershell
+& $GD --path . --resolution 1280x720 --script res://tools/ghost_marlin_demo.gd -- --legend-demo
+```
+
+별도 솔로 세션에서 원양 어선으로 은갈치호 일지를 읽고 두 번 낚시한다. 시연에서는 첫 입질에 유령멸치가 걸리는 난수 시드를 쓰고, 뇌광 미끼를 제작·장착하면 폭풍 해협으로 바로 이동한다. 챔질, 힘겨루기, 어창 보관과 도감 등록은 게임 입력으로 진행한다. 마지막에는 도감을 펼쳐 놓으며 Tab으로 닫고 직접 조작할 수 있다. 시연용 세션은 저장 슬롯을 사용하지 않는다.
+
 ## Godot 실행 파일
 
 Godot 4.7.2 (winget 설치). 두 가지가 있다.
@@ -119,6 +135,8 @@ foreach ($f in "main.gd","data.gd","game.gd","assets.gd","harbor.gd","boat/boat.
 | 먼 구역 `--at`에는 `--boat=trawler --upgrade=hull,3` | 구역 게이트가 매 프레임 뱃머리를 검사해 자격이 없으면 배를 밀어낸다 |
 
 ## 셀프테스트 (`--selftest`)
+
+마지막 단계에서 `tools/legend_test.gd`가 단서 건너뛰기, 미끼 구입·제작·소모, 저장 복원, 전설 포획을 확인한다. `SELFTEST legend_…`가 모두 true여야 한다. 로컬 2인 검사는 `NETTEST shared_legend=true`로 마지막 특별 미끼 한 개의 소모를 확인한다. `--open=kit|notes`로 가방·수첩 화면을 캡처할 수 있다.
 
 ```powershell
 & $py tools/test_hidden.py -- --selftest | Select-String SELFTEST

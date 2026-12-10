@@ -99,7 +99,7 @@ _start_wait(extra):
 ## 4. 챔질 (`_hook`) — 어종·크기·변종
 
 ```
-_fish    = Data.pick(Data.zone_at(찌 위치), rng)          # 구역 가중치 추첨
+_fish    = Data.fish_by_id(await net.resolve_hook(찌 위치, 장착 미끼, 유령선 주변 여부))
 t        = randf() ^ (2.2 − 0.35·bait)                    # 큰 놈은 드물다
 _fish_cm = round(lerp(min, max, t))
 변종: 잡동사니(id가 "junk"로 시작)가 아니면 roll = randf(), VARIANTS를 차례로 빼며 판정

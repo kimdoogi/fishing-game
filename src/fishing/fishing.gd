@@ -14,7 +14,7 @@ const Assets := preload("res://src/assets.gd")
 const Data := preload("res://src/data.gd")
 const Style := preload("res://src/ui/style.gd")
 
-enum State { IDLE, CHARGING, FLYING, WAITING, BITE, FIGHT, LANDED }
+enum State { IDLE, CHARGING, FLYING, WAITING, BITE, FIGHT, LANDED, HOOKING }
 
 const ROD_SEGMENTS := 6
 const SEG_LEN := 0.38
@@ -72,6 +72,7 @@ var _dip := 0.0
 var _fish: Dictionary = {}
 var _fish_cm := 0.0
 var _variant := "normal"
+var regions: Node3D
 var _fwd := Vector3.FORWARD
 var _lat := 0.0
 var _phase_t := 0.0
@@ -583,7 +584,7 @@ func _process(dt: float) -> void:
 			elif not rod_out:
 				status = "[Q] 낚싯대 꺼내기"
 			else:
-				status = "[좌클릭 길게] 던지기    [Q] 넣기"
+				status = "%s  ·  [좌클릭 길게] 던지기    [Q] 넣기" % Data.BAITS[game.selected_bait]["name"]
 				if l_press:
 					state = State.CHARGING
 					charge = 0.0
@@ -705,7 +706,20 @@ func _process(dt: float) -> void:
 
 func _hook(tip: Vector3) -> void:
 	var p := _bobber.global_position
-	_fish = Data.pick(Data.zone_at(p), _rng)
+	state = State.HOOKING
+	var result: String = await net.resolve_hook(p, game.selected_bait, regions.near_ghost(p, 95.0))
+	match result:
+		"bottle":
+			_clear()
+			_say("유리병을 낚았다! 병 속 해도에 난파선이 그려져 있다. [M] 해도 · [B] 발견 수첩")
+			return
+		"no_bait", "wrong_water":
+			_clear()
+			_say("미끼가 떨어졌다. [B] 미끼 상자" if result == "no_bait" else "뇌광 미끼는 폭풍 해협에서만 빛난다. 미끼를 회수했다.")
+			return
+	_fish = Data.fish_by_id(result)
+	if _fish["id"] == Data.LEGEND_ID:
+		_say("줄을 타고 전기가 튄다! 번개를 먹은 청새치다!")
 	var t := pow(_rng.randf(), 2.2 - 0.35 * _lv("bait"))   # big ones are rare
 	_fish_cm = roundf(lerpf(_fish["min"], _fish["max"], t))
 	# Now and then a giant, a golden one, or a rainbow one.
@@ -821,6 +835,8 @@ func _land() -> void:
 	tension = 0.0
 	dashing = false
 	var rec: Dictionary = net.act("record", [_fish["id"], _fish_cm, _variant])
+	if _fish["id"] == Data.LEGEND_ID and rec["new"]:
+		_say("첫 전설의 기록 · 번개를 먹은 청새치! [Tab] 도감")
 	catch_info = {
 		"name": _fish["name"], "cm": _fish_cm, "price": fish_price(), "desc": _fish["desc"],
 		"new": rec["new"], "record": rec["record"], "new_variant": rec["new_variant"], "prize": rec["prize"],
