@@ -6,6 +6,7 @@ extends Node3D
 ##   --frames=N       frames to wait before the screenshot (default 150)
 ##   --look=YAW,PITCH first-person look direction in degrees
 ##   --spot=X,Y,Z     stand at a boat-local point (after --boat)
+##   --stand=X,Z      stand on the quay at this world point
 ##   --full=N         fullness 0-100 (hunger)
 ##   --snacks=N       N gimbap and N cup noodles in the bag
 ##   --cook=STATION   open the cooking menu at board / burner / galley
@@ -999,6 +1000,9 @@ func _parse_args() -> void:
 				boat.global_position = Vector3(c.x, 0.0, c.y)
 				player._place(true, BoatScript.GHOST_ORIGIN + boat.spawn_local)
 				player.look_yaw = 0.0
+			"--stand":
+				var sp := val.split(",")
+				player._place(false, Vector3(float(sp[0]), 1.6, float(sp[1])))
 			"--look":
 				var parts := val.split(",")
 				player.look_yaw = deg_to_rad(float(parts[0]))

@@ -99,6 +99,7 @@ foreach ($f in "main.gd","data.gd","game.gd","assets.gd","harbor.gd","boat/boat.
 | `--open=market\|shop` | 어창에 물고기 5마리(`FISH[i % 4]`) 넣고 그 메뉴를 연다 |
 | `--open=boats` | 낚시점을 "배" 탭으로 연다 (물고기 안 넣음) |
 | `--open=baits` | 낚시점을 "미끼" 탭으로 연다 |
+| `--stand=X,Z` | 부두의 월드 좌표 (X, Z)에 세운다 (간판·건물 확인용, `--look`과 함께) |
 | `--open=kit\|notes\|mentor` | 낚시 가방(미끼 상자 / 발견 수첩) / 고수 대화창을 연다 |
 | `--open=map` / `--open=dex` | 전체 해도 / 도감을 연다 |
 | `--selftest` | 셀프테스트 코루틴 시작 (아래 "셀프테스트"). 다른 플래그와 섞지 않는다 |

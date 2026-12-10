@@ -132,8 +132,11 @@ func _ready() -> void:
 			ap.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
 			ap.play("idle")
 
-	_sign("수산시장", market_point + Vector3(0.0, 6.2, 3.0), Color(0.35, 0.85, 1.0))
-	_sign("낚시점", shop_point + Vector3(0.0, 5.0, 2.0), Color(1.0, 0.85, 0.35))
+	# Painted on the market's own blank signboard (front face at z ~31.6).
+	_sign("수산시장", Vector3(market_point.x, 7.22, 31.5), Color("#1b5f92"), 92)
+	# The tackle shop gets a little rooftop board of its own.
+	_sign_board(Vector3(shop_point.x, 6.35, 32.4), Vector2(3.6, 1.1))
+	_sign("낚시점", Vector3(shop_point.x, 6.35, 32.3), Color("#a83a28"), 80)
 
 	var rowboat := Assets.load_fitted("harbor_rowboat", 4.2, 20.0)
 	if rowboat:
@@ -196,19 +199,41 @@ func _post(base: Vector3, radius: float, height: float, color: Color, material: 
 	add_child(mi)
 
 
-## Floating shop sign, readable from across the quay.
-func _sign(text: String, pos: Vector3, color: Color) -> void:
+## Shop lettering painted flat on a signboard, facing the quay (-Z).
+func _sign(text: String, pos: Vector3, color: Color, size := 96) -> void:
 	var l := Label3D.new()
-	l.font = Style.font(900)
-	l.outline_modulate = Color("#1b2a3d")
+	l.font = Style.display()
 	l.text = text
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.font_size = 96
-	l.outline_size = 24
+	l.font_size = size
+	l.outline_size = 10
+	l.outline_modulate = Color(1.0, 0.98, 0.92)
 	l.pixel_size = 0.012
 	l.modulate = color
+	l.double_sided = false
+	l.shaded = true
 	l.position = pos
+	l.rotation_degrees.y = 180.0
 	add_child(l)
+
+
+func _box(center: Vector3, size: Vector3, material: Material) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = material
+	mi.position = center
+	add_child(mi)
+
+
+## A cream board with a navy rim on two posts, for a rooftop sign.
+func _sign_board(center: Vector3, size: Vector2) -> void:
+	var rim := _mat(Color("#13213a"))
+	var face := _mat(Color("#fff6df"))
+	_box(center + Vector3(0, 0, 0.02), Vector3(size.x + 0.16, size.y + 0.16, 0.1), rim)
+	_box(center, Vector3(size.x, size.y, 0.12), face)
+	for side in [-1.0, 1.0]:
+		_box(center + Vector3(side * size.x * 0.35, -size.y * 0.5 - 0.6, 0.05), Vector3(0.12, 1.2, 0.12), rim)
 
 
 ## A black tyre fender lying flat against the quay wall (wall faces -Z).
