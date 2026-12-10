@@ -104,6 +104,7 @@ foreach ($f in "main.gd","data.gd","game.gd","assets.gd","harbor.gd","boat/boat.
 | `--cook=STATION` | 요리 화면을 연다: `board`·`burner`·`galley` (`--hold`로 물고기를 먼저 넣을 것) |
 | `--colliders` | 현재 선체의 갑판 충돌체를 반투명 분홍 박스로 그림 (배 노드에 직접 붙어 `set_hull`로 지워지지 않음) |
 | `--scene=charge\|bite\|fight` | 낚싯대를 그 순간으로 ([fishing.md §10](systems/fishing.md#10-디버그-진입점)) |
+| `--fightview=run\|tired\|snap` | `--scene=fight`와 함께: 싸움 HUD를 달리기(콤보 3)·지침·끊어지기 직전으로 고정 (스크린샷용) |
 | `--fish=INDEX,CM[,VARIANT]` | `FISH[INDEX]`(0부터)를 CM 크기로 막 낚은 상태 — 카드와 손에 든 물고기. VARIANT = `giant`/`gold`/`rainbow` |
 | `--ext=X,Y,Z` | 외부 카메라: 배 위치 + (X, Y, Z)(월드 축)에서 배 위 1.5 m를 바라봄, fov 60. 하늘·바다·구역 표시도 이 카메라 기준이 된다 |
 
@@ -145,7 +146,7 @@ foreach ($f in "main.gd","data.gd","game.gd","assets.gd","harbor.gd","boat/boat.
 | 13 | `float_in_water=` | 놓고 2초 → 찌가 물에 (WAITING) | `true` |
 | 14 | `bite=` | 건드림·타이머를 0으로 → 입질 | `true` |
 | 15 | `hooked= heft=` | 좌클릭 → FIGHT | `true`, 무게감 문자열 |
-| 16 | `fight_result= secs= feet_locked_during_fight=true` | HUD 지시대로 자동 싸움(장력 < 0.72면 감기, 달리는 반대로 A/D, 지치면 계속 감기), 최대 60초 | 보통 `landed`; 실패하면 낚시 메시지. `feet_locked…`는 싸움 내내 `player.locked`였는지 실제로 검사한다(`true`여야 함) |
+| 16 | `fight_result= secs= feet_locked_during_fight=true` | HUD 지시대로 자동 싸움(달리는 반대 키를 초당 약 7번 연타, 장력 < 0.72면 S 꾸욱, 지치면 계속 S), 최대 60초. 앞줄에 `fight_mash best_combo=` | 보통 `landed`; 실패하면 낚시 메시지. `feet_locked…`는 싸움 내내 `player.locked`였는지 실제로 검사한다(`true`여야 함) |
 | 17 | `stored= dex_entries= species=` | (착지했을 때만) E로 어창에 넣기, 도감 등록 | `1`, `1`, 종 이름 |
 | 18 | `chart_open= mouse_free=` | M으로 해도 열기, 마우스 풀림 | `true`, `true` |
 | 19 | `dex_open= chart_closed=` | M으로 닫고 Tab으로 도감 | `true`, `true` |

@@ -12,6 +12,7 @@ const BoatScript := preload("res://src/boat/boat.gd")
 const GREEN := Color("#3dcf92")
 const AMBER := Color("#f5b82e")
 const RED := Color("#ea5a43")
+const GOLD_LIT := Color("#ffd24a")
 const INK := Color("#1b2a3d")
 const CREAM := Color("#fff6df")
 
@@ -631,20 +632,13 @@ class Overlay extends Control:
 		var fish_icon := Style.icon("fish_school")
 		if fish_icon:
 			draw_texture_rect(fish_icon, Rect2(x0 - 4.0, y - 10.0, 34.0, 34.0), false)
-		# What to do now.
+		# Short status line under the bars.
 		y += 46.0
-		var tip := ""
-		var tcol := Color.WHITE
-		if tired:
-			tip = "지쳤다! 좌클릭으로 쭉 감아라"
-			tcol = GREEN
-		elif f.tension > 0.88:
-			tip = "줄이 끊어진다! 좌클릭을 놓아라"
-			tcol = RED
-		else:
-			tip = "%s쪽으로 달린다 — %s를 눌러 반대로 버티며 감기" % ["오른" if f.pull_dir > 0 else "왼", "A" if f.pull_dir > 0 else "D"]
-			tcol = AMBER if f.dashing else Color.WHITE
-		_text(Vector2(r.position.x + w * 0.5, y), tip, 22, tcol, true, 900)
+		var line: String = "지쳤다! 끌어올려라" if tired else ("%s쪽으로 달린다!" % ("오른" if f.pull_dir > 0 else "왼"))
+		if f.tension > 0.88:
+			line = "줄이 끊어진다!"
+		_text(Vector2(r.position.x + w * 0.5, y), line, 22, RED if f.tension > 0.88 else (GREEN if tired else (AMBER if f.dashing else Color.WHITE)), true, 900)
+		_draw_rhythm(f, tired)
 		# Big chevrons on the side the fish is running to.
 		if not tired:
 			var side := 1.0 if f.pull_dir > 0 else -1.0
@@ -655,6 +649,67 @@ class Overlay extends Control:
 				var s := 30.0
 				var pts := PackedVector2Array([Vector2(ax + side * s, ay), Vector2(ax - side * s * 0.2, ay - s), Vector2(ax - side * s * 0.2, ay + s)])
 				draw_colored_polygon(pts, Color(AMBER, a * (1.0 - k * 0.25)))
+
+	## One keycap: cream cap with an ink rim and a darker base; lit caps glow gold.
+	func _key(r: Rect2, letter: String, lit: bool, hot: float, fs := 40, tint := Color.TRANSPARENT) -> void:
+		var top := Color("#fff6df")
+		if lit:
+			top = GOLD_LIT
+		if tint.a > 0.0:
+			top = tint
+		var lift := 6.0 * (1.0 - hot)
+		draw_style_box(Style.box(Color("#1b2a3d"), Color.TRANSPARENT, 0, 12, 0.0), Rect2(r.position + Vector2(0, 6), r.size))
+		var cap := Rect2(r.position + Vector2(0, 6.0 - lift), r.size)
+		draw_style_box(Style.box(top, Color("#1b2a3d"), 4, 12, 0.0), cap)
+		_text(cap.get_center() + Vector2(0, fs * 0.36), letter, fs, Color("#1b2a3d"), true, 900)
+
+	## The rhythm lane under the crosshair: AAAAA / DDDDD to mash against the run,
+	## and S held to reel ("꾸욱"); one big S when the fish is spent.
+	func _draw_rhythm(f, tired: bool) -> void:
+		var t := Time.get_ticks_msec() * 0.001
+		var cx := size.x * 0.5
+		var cy := size.y * 0.5 + 150.0
+		if f.tension > 0.88:
+			# Let go before the line snaps.
+			draw_style_box(Style.glass(0.0), Rect2(cx - 190.0, cy - 64.0, 380.0, 180.0))
+			var blink := 0.6 + 0.4 * absf(sin(t * 12.0))
+			_key(Rect2(cx - 48.0, cy - 40.0, 96.0, 84.0), "S", false, 0.0, 52, Color(RED, blink))
+			_text(Vector2(cx, cy + 86.0), "떼!  줄이 끊어진다", 30, RED, true, 900)
+			return
+		if tired:
+			draw_style_box(Style.glass(0.0), Rect2(cx - 200.0, cy - 110.0, 400.0, 250.0))
+			var size_k := 1.0 + 0.06 * sin(t * 8.0)
+			var kw := 120.0 * size_k
+			_key(Rect2(cx - kw * 0.5, cy - 50.0, kw, 100.0), "S", f.reeling, 1.0 if f.reeling else 0.0, 64)
+			_text(Vector2(cx, cy + 96.0), "꾸~욱!  끌어올려라", 32, GREEN, true, 900)
+			# How far it still is: a ring around the cap fills as it comes in.
+			var frac: float = clampf(1.0 - f.dist / maxf(f.cast_dist, 8.0), 0.0, 1.0)
+			draw_arc(Vector2(cx, cy + 3.0), 92.0, -PI * 0.5, -PI * 0.5 + TAU * frac, 48, GREEN, 8.0, true)
+			return
+		# Five caps of the key to mash; they light up as you tap and refill.
+		var letter: String = "A" if f.pull_dir > 0 else "D"
+		var n := 5
+		var kw2 := 74.0
+		var gap := 14.0
+		var total := n * kw2 + (n - 1) * gap
+		var x := cx - total * 0.5
+		draw_style_box(Style.glass(0.0), Rect2(x - 30.0, cy - 96.0, total + 190.0, 196.0))
+		var lit: int = f.combo % n
+		var full: bool = f.combo > 0 and lit == 0
+		var shake: float = (sin(t * 40.0) * 3.0) if f.dashing else 0.0
+		for i in n:
+			var on: bool = full or i < lit
+			var hot: float = 1.0 if (on and f.tap_t < 0.12 and i == (lit - 1 if lit > 0 else n - 1)) else 0.0
+			var tint: Color = Color(RED, 0.9) if f.miss_t > 0.0 else Color.TRANSPARENT
+			_key(Rect2(x + i * (kw2 + gap) + shake, cy - 34.0, kw2, 72.0), letter, on, hot, 40, tint)
+		var arrow := "◀ " if letter == "A" else ""
+		var arrow2 := " ▶" if letter == "D" else ""
+		var hype: String = ("  ×%d" % f.combo) if f.combo >= 5 else ""
+		_text(Vector2(cx, cy - 54.0), "%s%s 연타!%s%s" % [arrow, letter, hype, arrow2], 30, AMBER if f.dashing else Color.WHITE, true, 900)
+		# Reel hint to the side: S held = 꾸욱.
+		var sx := cx + total * 0.5 + 60.0
+		_key(Rect2(sx, cy - 30.0, 64.0, 60.0), "S", f.reeling, 1.0 if f.reeling else 0.0, 34)
+		_text(Vector2(sx + 32.0, cy + 62.0), "꾸욱 = 감기", 18, Color(1, 1, 1, 0.85), true, 800)
 
 	func _draw_oars(b) -> void:
 		var g = hud.game

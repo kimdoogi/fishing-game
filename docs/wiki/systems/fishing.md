@@ -45,7 +45,7 @@ stateDiagram-v2
 | FLYING | Q | 고정 스텝으로 찌를 날림 | — |
 | WAITING | 좌클릭(헛챔질), 우클릭(회수), Q | 찌가 물결 위에 뜸, 건드림 | `찌를 지켜보자 — 쑥 잠기면 챔질!    [우클릭] 회수` |
 | BITE | 좌클릭 | 찌가 0.38 m 잠겨 떨림, HUD "!" | `지금! [좌클릭] 챔질` |
-| FIGHT | 좌클릭 유지(감기), A/D(기울이기) | `_fight()` | (HUD 싸움 패널이 대신 안내) |
+| FIGHT | S 또는 좌클릭 유지(감기), A/D **연타**(기울이기) | `_fight()` | (HUD 싸움 패널 + 리듬 키 줄이 대신 안내) |
 | LANDED | E, 우클릭 | 물고기가 낚싯대 끝에 매달림, 카드 표시 | `[E] 어창에 넣기    [우클릭] 놓아주기` |
 
 ### 입력 게이트
@@ -126,7 +126,7 @@ _fish_cm = round(_fish_cm · variant.size_x)
 | 줄 보정 | `line_k = 1 − 0.15·line` |
 | 지침 | `tired = stamina ≤ 0` |
 | 방향 바꾸기 | `_phase_t ≤ 0`이고 안 지쳤으면: 70% 확률로 `pull_dir` 반전, `_phase_t = randf(1.3, 2.8)`, `stamina > 0.2`면 `0.2 + 0.35·s` 확률로 돌진(0.9초, 흔들림 `0.1 + 0.2·s`) |
-| 기울이기 | `tilt → Input.get_axis(left, right)` 속도 5/s |
+| 기울이기 (연타) | A(`move_left`)·D(`move_right`)를 **누른 순간**마다 `tilt ± 0.34`(−1..1), 매초 1.6씩 0으로 풀림 → 초당 약 5회 연타면 끝까지. 달리는 반대 키면 `combo += 1`, `tap_t = 0`; 아니면 `combo = 0`, `miss_t = 0.35`(빨간 깜빡). `tap_t > 0.6`이면 콤보 끊김 |
 | 버티기 정도 | `counter = −tilt · pull_dir` (+1 = 달리는 반대로 기울임, −1 = 같은 쪽) |
 | 물고기 힘 | `pull = tired ? 0 : (0.28 + 0.42·s) · (dashing ? 1.8 : 1)` |
 | 장력 목표 | `target = pull · (1 − 0.55·max(counter,0) + 0.6·max(−counter,0))` `+ (감는 중이면 tired ? 0.3 : 0.38)`, 그 뒤 `× line_k` |
@@ -212,7 +212,9 @@ fish_price = round(price · (cm / size_x / mid)² · price_x)      mid = (min + 
 | 원본 모델 | 13 rad/s | `hands.rotation = (w, 0, 0.6w)`, `w = 0.012·sin a` |
 | 절차적 | 14 rad/s | `_crank.rotation.x = −a`, 왼손은 크랭크 자식이라 함께 돈다. 팔뚝은 고정 팔꿈치(`R_ELBOW`, `L_ELBOW`)에서 손목까지 매 프레임 `_span()`으로 늘인다 |
 
-"감는 중" = `state == FIGHT` 이고 좌클릭(`l_down`).
+"감는 중" = `state == FIGHT` 이고 S(`move_back`) 또는 좌클릭(`reeling`). 싸움 중엔 발이 묶여(`player.locked`) A/D/S가 걷기에 쓰이지 않는다.
+
+HUD(`hud.gd` `Overlay._draw_rhythm`): 조준점 아래 남색 판에 키 5칸(콤보만큼 금색, 마지막 누른 칸이 눌림), "◀ A 연타!"·"×N", 오른쪽에 S "꾸욱 = 감기". 장력 > 0.88이면 빨간 S "떼!", 지치면 큰 S "꾸~욱! 끌어올려라"와 남은 거리 고리.
 
 ### 층층이 쌓는 애니메이션 (`_process` 끝 + `_animate_hands`)
 

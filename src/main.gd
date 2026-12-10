@@ -894,6 +894,8 @@ func _parse_args() -> void:
 				boat.show_colliders()
 			"--scene":
 				fishing.debug_scene(val)
+			"--fightview":
+				fishing.debug_view = val
 			"--fish":
 				var f := val.split(",")
 				fishing.debug_land(int(f[0]), float(f[1]), f[2] if f.size() > 2 else "normal")
@@ -1009,24 +1011,37 @@ func _selftest() -> void:
 	await get_tree().process_frame
 	print("SELFTEST hooked=", fishing.state == FishingScript.State.FIGHT, " heft=", fishing.heft)
 	# Play the fight the way the HUD says to: lean against the run, ease off when red.
+	# Play it the way the HUD says: mash the key against the run (about 8 taps a
+	# second), hold S to reel while the tension is green, let go when it goes red.
+	_mouse(MOUSE_BUTTON_LEFT, false)
 	var t := 0.0
-	var reeling := true
+	var reeling := false
 	var feet_locked := true
+	var frame := 0
+	var best_combo := 0
 	while fishing.state == FishingScript.State.FIGHT and t < 60.0:
 		feet_locked = feet_locked and player.locked
 		var want_reel: bool = fishing.stamina <= 0.0 or fishing.tension < 0.72
 		if want_reel != reeling:
-			_mouse(MOUSE_BUTTON_LEFT, want_reel)
+			if want_reel:
+				Input.action_press("move_back")
+			else:
+				Input.action_release("move_back")
 			reeling = want_reel
-		Input.action_release("move_left")
-		Input.action_release("move_right")
-		if fishing.stamina > 0.0:
-			Input.action_press("move_left" if fishing.pull_dir > 0 else "move_right")
+		var key := "move_left" if fishing.pull_dir > 0 else "move_right"
+		if frame % 8 == 0 and fishing.stamina > 0.0:
+			Input.action_press(key)
+		elif frame % 8 == 2:
+			Input.action_release("move_left")
+			Input.action_release("move_right")
+		best_combo = maxi(best_combo, fishing.combo)
+		frame += 1
 		await get_tree().process_frame
 		t += get_process_delta_time()
-	_mouse(MOUSE_BUTTON_LEFT, false)
+	Input.action_release("move_back")
 	Input.action_release("move_left")
 	Input.action_release("move_right")
+	print("SELFTEST fight_mash best_combo=", best_combo, " reeled_with_s=", fishing.state != FishingScript.State.FIGHT)
 	print("SELFTEST fight_result=", "landed" if fishing.state == FishingScript.State.LANDED else fishing.message,
 		" secs=", snappedf(t, 0.1), " feet_locked_during_fight=", feet_locked)
 	if fishing.state == FishingScript.State.LANDED:

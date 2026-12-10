@@ -40,6 +40,10 @@ var stamina := 1.0
 var pull_dir := 1          # +1 the fish runs to your right, -1 to your left
 var dashing := false
 var tilt := 0.0            # rod lean, -1 left .. +1 right
+var combo := 0             # correct taps in a row (rhythm lane on the HUD)
+var tap_t := 9.0           # seconds since the last correct tap
+var miss_t := 0.0          # flashes the lane red after a wrong tap
+var reeling := false       # S (or the left button) held during the fight
 var dist := 0.0
 var bite_time := 0.0       # seconds left to strike
 var heft := ""             # how heavy the unseen fish feels
@@ -47,6 +51,7 @@ var status := ""           # prompt for the HUD
 var message := ""          # short-lived result text
 var catch_info: Dictionary = {}
 var debug_hold := false    # screenshots: pretend the button is held
+var debug_view := ""       # screenshots: pin the fight HUD to run / tired / snap
 
 var _message_t := 0.0
 var _rod: Node3D
@@ -549,6 +554,8 @@ func _process(dt: float) -> void:
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	var active: bool = captured and player.input_enabled and not player.at_helm
 	var l_down := active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	# Reel in: hold S ("꾸욱"); the left button still works too.
+	var s_down := active and state == State.FIGHT and Input.is_action_pressed("move_back")
 	var r_down := active and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	if not captured:
 		_armed = false   # a click that closes a menu or grabs the mouse is not a cast
@@ -674,7 +681,8 @@ func _process(dt: float) -> void:
 				_say("놓쳤다… 미끼만 먹고 갔다")
 				_start_wait()
 		State.FIGHT:
-			_fight(dt, l_down, tip)
+			reeling = l_down or s_down
+			_fight(dt, reeling, tip)
 			pitch = 0.32 + 0.3 * tension
 			bend = 0.25 + 1.1 * tension
 			lean = -tilt * 0.4
@@ -698,7 +706,7 @@ func _process(dt: float) -> void:
 	for seg in _segs:
 		seg.rotation.x = -_bend / ROD_SEGMENTS
 
-	_update_arms(dt, state == State.FIGHT and l_down)
+	_update_arms(dt, state == State.FIGHT and (l_down or s_down))
 	_update_ripples(dt)
 	_draw_line(state in [State.FLYING, State.WAITING, State.BITE, State.FIGHT, State.LANDED])
 
@@ -726,6 +734,9 @@ func _hook(tip: Vector3) -> void:
 	stamina = 1.0
 	tension = 0.4
 	tilt = 0.0
+	combo = 0
+	tap_t = 9.0
+	miss_t = 0.0
 	pull_dir = 1 if _rng.randf() < 0.5 else -1
 	dashing = true
 	_dash_t = 0.9
@@ -761,8 +772,27 @@ func _fight(dt: float, reel: bool, tip: Vector3) -> void:
 		if _dash_t <= 0.0:
 			dashing = false
 
-	var want := Input.get_axis("move_left", "move_right") if player.input_enabled else 0.0
-	tilt = move_toward(tilt, want, dt * 5.0)
+	# Mash the key against the run (A when it runs right, D when it runs left): every
+	# tap leans the rod a bit further, and the lean bleeds away, so keep tapping.
+	var tap := 0
+	if player.input_enabled:
+		if Input.is_action_just_pressed("move_left"):
+			tap -= 1
+		if Input.is_action_just_pressed("move_right"):
+			tap += 1
+	if tap != 0:
+		tilt = clampf(tilt + 0.34 * tap, -1.0, 1.0)
+		if not tired and signf(tap) == -signf(pull_dir):
+			combo += 1
+			tap_t = 0.0
+		else:
+			combo = 0
+			miss_t = 0.35
+	tilt = move_toward(tilt, 0.0, dt * 1.6)
+	tap_t += dt
+	miss_t = maxf(0.0, miss_t - dt)
+	if tap_t > 0.6:
+		combo = 0
 	var counter := -tilt * pull_dir          # +1 leaning against the run, -1 leaning with it
 	var pull := 0.0 if tired else (0.28 + 0.42 * s) * (1.8 if dashing else 1.0)
 	var target := pull * (1.0 - 0.55 * maxf(counter, 0.0) + 0.6 * maxf(-counter, 0.0))
@@ -793,6 +823,19 @@ func _fight(dt: float, reel: bool, tip: Vector3) -> void:
 	if _rng.randf() < dt * (6.0 if dashing else 1.5):
 		_ripple(fp, 0.6 + (0.8 if dashing else 0.0))
 
+	match debug_view:
+		"run":
+			combo = 3
+			tap_t = 0.05
+			tension = 0.6
+			stamina = 0.7
+		"tired":
+			stamina = 0.0
+			tension = 0.5
+			dist = 6.0
+		"snap":
+			tension = 0.95
+			_over_t = 0.0
 	_over_t = _over_t + dt if tension >= 1.0 else maxf(0.0, _over_t - dt)
 	_slack_t = _slack_t + dt if (tension < 0.08 and not tired) else 0.0
 	if _over_t > 0.45 + 0.15 * _lv("line"):

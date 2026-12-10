@@ -27,7 +27,7 @@ docs/
 ├── assets/
 │   └── catalog.md       3D 모델 카탈로그 (자동 생성)
 ├── art/                 컨셉 아트 (codex CLI) + 프롬프트
-└── screenshots/         단계별 게임 화면 (01–10)
+└── screenshots/         단계별 게임 화면 (01–11)
 ```
 
 ## 무엇을 찾을 때 어디를 보나

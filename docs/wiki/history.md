@@ -5,6 +5,7 @@
 
 ## 2026-12-10
 
+- **리듬게임식 싸움** — A/D 누르고 있기 → 달리는 반대 키 **연타**(AAAAA/DDDDD, 콤보), 감기는 **S 꾸욱**(좌클릭도 됨), 조준점 아래 키 줄 HUD(빨간 S "떼!", 지치면 큰 S "꾸~욱!") · `fishing.gd`, `hud.gd` · 숨은 데스크톱 자가 테스트(연타 콤보 12–17로 3회 연속 낚음) + 스크린샷
 - **GodotSteam 설치·PR #1 병합** — PR #1(해도 탐색·방위계·숨은 데스크톱 테스트)을 main에 병합(해도 여는 방식은 PR 쪽), GodotSteam 4.24를 Codeberg에서 받아 `addons/godotsteam`(win64·linux64·osx), 스팀은 실제 플레이에서만 켬, 방장 로비 열기 확인 · `addons/godotsteam`, `net/steam_link.gd`, `.gitattributes` · 스팀 로비 시험 + 로컬 연결 테스트 + 숨은 데스크톱 자가 테스트
 - **멀티플레이·세이브** — 설계서 `design/multiplayer.md`, 방장 권위 세션(`net/net.gd`: 크루 상태 스냅숏, `act` 요청, 배 꼭두각시·조종권, 몸·낚시 동기화, 배고픔 보고), 다른 선원 아바타, 방장 PC 세이브 슬롯 3개, 메인 메뉴·Esc 일시정지, 스팀 로비 코드(GodotSteam 미설치) · `net/*`, `ui/title.gd`, `main.gd`, `boat.gd`, `game.gd` · 창 두 개 ENet 테스트(`--nettest`) + 자가 테스트
 - **테스트 창 분리** — 자가 테스트와 스크린샷을 별도 Windows 데스크톱에서 실행하고, 작업을 마치면 플레이용 게임을 한 번 연다. · `tools/test_hidden.py`, `AGENTS.md`, `docs/wiki/testing.md`
