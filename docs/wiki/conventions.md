@@ -45,6 +45,6 @@
 
 - 저장소: https://github.com/kimdoogi/fishing-game (브랜치 `main`)
 - 새 환경: `git lfs install` → `git clone` → Godot로 `--headless --import` 한 번 → 실행. `.godot/`는 커밋하지 않는다(가져오기 캐시).
-- 모델·이미지·폰트·소리(`*.glb *.png *.jpg *.ttf *.otf *.wav *.ogg *.blend`)는 `.gitattributes`에 따라 LFS로 간다. 새 바이너리 확장자를 쓰면 거기에 추가한다.
+- 모델·이미지·폰트·소리·네이티브 라이브러리(`*.glb *.png *.jpg *.ttf *.otf *.wav *.ogg *.blend *.dll *.so *.dylib`)는 `.gitattributes`에 따라 LFS로 간다. 새 바이너리 확장자를 쓰면 거기에 추가한다.
 - Godot의 `*.import`, `*.uid` 파일은 커밋한다.
 - 커밋·푸시는 사용자가 요청할 때만 한다. 작성자는 이 저장소 로컬 설정(`kimdoogi`, GitHub noreply 주소)을 쓴다.

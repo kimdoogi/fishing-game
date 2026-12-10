@@ -91,6 +91,85 @@ func add_trail(p: Vector2) -> void:
 			trail.remove_at(0)
 
 
+# --- Save / sync -------------------------------------------------------------
+# The crew dictionary is both the save file's "crew" block and what the host
+# sends to everyone when shared state changes. Personal state (hunger, snacks,
+# buffs) belongs to each player and travels separately.
+
+const SAVE_VERSION := 1
+
+
+func crew_dict(with_chart := true) -> Dictionary:
+	var d := {
+		"money": money, "hold": hold.duplicate(true), "boat": boat, "fuel": fuel, "stamina": stamina,
+		"levels": levels.duplicate(), "bonus_fish": bonus_fish, "dex": dex.duplicate(true),
+		"rewarded": rewarded.duplicate(),
+	}
+	if with_chart:
+		d["explored"] = chart_blob()
+		var t: Array = []
+		for p in trail:
+			t.append([snappedf(p.x, 0.1), snappedf(p.y, 0.1)])
+		d["trail"] = t
+	return d
+
+
+func load_crew(d: Dictionary) -> void:
+	money = int(d.get("money", money))
+	hold = d.get("hold", hold).duplicate(true)
+	for it in hold:
+		it["cm"] = float(it.get("cm", 0.0))
+		it["price"] = int(it.get("price", 0))
+	boat = d.get("boat", boat)
+	fuel = float(d.get("fuel", fuel))
+	stamina = float(d.get("stamina", stamina))
+	for k in d.get("levels", {}):
+		levels[k] = int(d["levels"][k])
+	bonus_fish = d.get("bonus_fish", bonus_fish)
+	dex = d.get("dex", dex).duplicate(true)
+	for id in dex:
+		dex[id]["count"] = int(dex[id].get("count", 0))
+		dex[id]["best"] = float(dex[id].get("best", 0.0))
+	rewarded = []
+	for r in d.get("rewarded", []):
+		rewarded.append(int(r))
+	if d.has("explored"):
+		load_chart(d["explored"])
+	if d.has("trail"):
+		trail.clear()
+		for p in d["trail"]:
+			trail.append(Vector2(float(p[0]), float(p[1])))
+	changed.emit()
+
+
+## The exploration grid, compressed and base64'd (a few hundred bytes).
+func chart_blob() -> String:
+	return Marshalls.raw_to_base64(explored.compress(FileAccess.COMPRESSION_DEFLATE))
+
+
+func load_chart(blob: String) -> void:
+	var raw := Marshalls.base64_to_raw(blob)
+	var grid := raw.decompress(map_w * map_h, FileAccess.COMPRESSION_DEFLATE)
+	if grid.size() == map_w * map_h:
+		explored = grid
+		explored_version += 1
+
+
+func personal_dict() -> Dictionary:
+	return {"fullness": snappedf(fullness, 0.1), "snacks": snacks.duplicate(), "buffs": buffs.duplicate()}
+
+
+func load_personal(d: Dictionary) -> void:
+	fullness = float(d.get("fullness", 100.0))
+	snacks = {"kimbap": 0, "cup_noodle": 0}
+	for k in d.get("snacks", {}):
+		snacks[k] = int(d["snacks"][k])
+	buffs = {}
+	for k in d.get("buffs", {}):
+		buffs[k] = float(d["buffs"][k])
+	changed.emit()
+
+
 func level(key: String) -> int:
 	return levels.get(key, 0)
 
@@ -298,6 +377,19 @@ func eat(food_id: String, items: Array = []) -> Dictionary:
 		name = "%s 구이" % items[0]["name"]
 	changed.emit()
 	return {"name": name, "gain": gain, "buffs": got, "icon": f["icon"]}
+
+
+## Take these items out of the hold, matching by species, size and variant
+## (they may be copies that came over the network).
+func remove_items(items: Array) -> void:
+	for it in items:
+		for i in hold.size():
+			var h: Dictionary = hold[i]
+			if h["id"] == it["id"] and absf(float(h["cm"]) - float(it["cm"])) < 0.01 \
+					and h.get("variant", "normal") == it.get("variant", "normal"):
+				hold.remove_at(i)
+				break
+	changed.emit()
 
 
 ## A nap in the bunk.

@@ -28,6 +28,7 @@ const GREEN_HI := 0.8
 var player: Node3D
 var ocean: Node3D
 var game: Node
+var net: Node
 
 var state := State.IDLE
 var rod_out := false
@@ -105,6 +106,15 @@ func _ready() -> void:
 	_line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_line)
 	_line.global_transform = Transform3D.IDENTITY
+
+
+## What the rest of the crew needs to draw this rod (Net body packet).
+func net_view() -> Dictionary:
+	var d := {"ro": rod_out, "fs": int(state), "ft": snappedf(tension, 0.05)}
+	if _bobber and _bobber.visible:
+		var b := _bobber.global_position
+		d["fb"] = [snappedf(b.x, 0.01), snappedf(b.y, 0.01), snappedf(b.z, 0.01)]
+	return d
 
 
 func _mat(color: Color) -> StandardMaterial3D:
@@ -482,7 +492,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			rod_out = false
 		get_viewport().set_input_as_handled()
 	elif state == State.LANDED and event.is_action_pressed("interact"):
-		if game.add_catch(_fish, _fish_cm, fish_price(), _variant):
+		if net.act("catch", [_fish["id"], _fish_cm, fish_price(), _variant]):
 			_say("%s %dcm → 어창 (%d/%d)" % [
 				_fish["name"], int(_fish_cm), game.hold.size(), game.hold_capacity()])
 			_clear()
@@ -810,7 +820,7 @@ func _land() -> void:
 	state = State.LANDED
 	tension = 0.0
 	dashing = false
-	var rec: Dictionary = game.record(_fish, _fish_cm, _variant)
+	var rec: Dictionary = net.act("record", [_fish["id"], _fish_cm, _variant])
 	catch_info = {
 		"name": _fish["name"], "cm": _fish_cm, "price": fish_price(), "desc": _fish["desc"],
 		"new": rec["new"], "record": rec["record"], "new_variant": rec["new_variant"], "prize": rec["prize"],

@@ -9,6 +9,7 @@ const Data := preload("res://src/data.gd")
 var game: Node
 var player: Node3D
 var thumbs: Node
+var net: Node
 
 var is_open := false
 var _station := ""
@@ -273,7 +274,7 @@ func _start(id: String) -> void:
 
 func _finish() -> void:
 	var items: Array = _picks.get("_items", [])
-	_result = game.eat(_cooking, items)
+	_result = net.act("eat", [_cooking, items])
 	_result["fish"] = items
 	_cooking = ""
 	_result_t = 0.0

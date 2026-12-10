@@ -95,6 +95,9 @@ foreach ($f in "main.gd","data.gd","game.gd","assets.gd","harbor.gd","boat/boat.
 | `--waves=X` | `atmosphere.wave_override = X` — 모든 구역의 파도 배율을 X로 고정 |
 | `--at=ZONE[,DX,DZ]` | 배를 그 구역 중심(+오프셋)으로 순간이동, 정박 해제, 플레이어를 `spawn` 지점에 태움, `look_yaw = 0`. 중심이 없는 구역(harbor·coast·deep)은 (0, −300) |
 | `--look=YAW,PITCH` | 시선(도). 승선 중이면 배 머리 기준 |
+| `--host` / `--join[=주소]` / `--name=이름` / `--slot=N` | 로컬 ENet 방장 / 손님, 이름, 세이브 슬롯(방장). 자세히 [systems/multiplayer.md](systems/multiplayer.md) |
+| `--nettest=host\|guest` | 창 두 개 네트워크 테스트 (`NETTEST` 줄) |
+| `--title[=문구]` / `--pause` | 메인 메뉴 / 일시정지 메뉴를 연 채로 (스크린샷용) |
 | `--spot=X,Y,Z` | `--boat` 뒤. 배 로컬 좌표(갑판·선실 안)에 세움, `look_yaw = 0` |
 | `--full=N` | 포만감 N (0–100) |
 | `--snacks=N` | 김밥·컵라면 각 N개 |

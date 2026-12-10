@@ -10,6 +10,7 @@ const SHOP_ICONS := {"rod": "rod", "reel": "reel", "line": "line", "bait": "bait
 
 var game: Node
 var player: Node3D
+var net: Node
 var thumbs: Node
 
 var is_open := false
@@ -149,7 +150,7 @@ func _snack_bar() -> Control:
 		b.add_theme_stylebox_override("normal", Style.button_box(Style.MINT, Style.MINT.darkened(0.35)))
 		b.add_theme_stylebox_override("hover", Style.button_box(Style.MINT.lightened(0.15), Style.MINT.darkened(0.35)))
 		b.pressed.connect(func() -> void:
-			game.buy_snack(id)
+			net.act("buy_snack", [id])
 			_rebuild())
 		cell.add_child(b)
 		row.add_child(cell)
@@ -185,7 +186,7 @@ func _fish_row(item: Dictionary) -> Control:
 
 
 func _sell() -> void:
-	_last_sale = game.sell_all()
+	_last_sale = net.act("sell_all")
 	_rebuild()
 
 
@@ -273,7 +274,7 @@ func _build_boats() -> void:
 			btn.text = "%s원" % _commas(b["price"])
 			btn.disabled = not game.can_buy_boat(id)
 			btn.pressed.connect(func() -> void:
-				if game.buy_boat(id):
+				if net.act("buy_boat", [id]):
 					_rebuild())
 		h.add_child(btn)
 		list.add_child(card)
@@ -331,7 +332,7 @@ func _spacer() -> Control:
 
 
 func _buy(key: String) -> void:
-	game.buy(key)
+	net.act("buy", [key])
 	_rebuild()
 
 

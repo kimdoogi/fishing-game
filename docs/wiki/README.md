@@ -27,6 +27,7 @@
 | [systems/boats.md](systems/boats.md) | 배 종류, 부력, 엔진·연료·노, 충돌, 구역 제한 | 배를 고칠 때 |
 | [systems/world.md](systems/world.md) | 구역, 랜드마크, 대기 전환, 바다 셰이더, 항구 | 월드를 고칠 때 |
 | [systems/ui.md](systems/ui.md) | 디자인 시스템, HUD, 해도, 도감, 상점 | 화면을 고칠 때 |
+| [systems/multiplayer.md](systems/multiplayer.md) | 세션·동기화·아바타·세이브·스팀 연결 | 멀티·저장을 고칠 때 |
 | [systems/data.md](systems/data.md) | 데이터 표, 게임 상태, 물고기 추가하는 법 | 콘텐츠를 늘릴 때 |
 | [testing.md](testing.md) | 실행·검사·자가 테스트·스크린샷 | 고친 뒤 확인할 때 |
 

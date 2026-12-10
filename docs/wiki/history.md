@@ -5,6 +5,8 @@
 
 ## 2026-12-10
 
+- **GodotSteam 설치·PR #1 병합** — PR #1(해도 탐색·방위계·숨은 데스크톱 테스트)을 main에 병합(해도 여는 방식은 PR 쪽), GodotSteam 4.24를 Codeberg에서 받아 `addons/godotsteam`(win64·linux64·osx), 스팀은 실제 플레이에서만 켬, 방장 로비 열기 확인 · `addons/godotsteam`, `net/steam_link.gd`, `.gitattributes` · 스팀 로비 시험 + 로컬 연결 테스트 + 숨은 데스크톱 자가 테스트
+- **멀티플레이·세이브** — 설계서 `design/multiplayer.md`, 방장 권위 세션(`net/net.gd`: 크루 상태 스냅숏, `act` 요청, 배 꼭두각시·조종권, 몸·낚시 동기화, 배고픔 보고), 다른 선원 아바타, 방장 PC 세이브 슬롯 3개, 메인 메뉴·Esc 일시정지, 스팀 로비 코드(GodotSteam 미설치) · `net/*`, `ui/title.gd`, `main.gd`, `boat.gd`, `game.gd` · 창 두 개 ENet 테스트(`--nettest`) + 자가 테스트
 - **테스트 창 분리** — 자가 테스트와 스크린샷을 별도 Windows 데스크톱에서 실행하고, 작업을 마치면 플레이용 게임을 한 번 연다. · `tools/test_hidden.py`, `AGENTS.md`, `docs/wiki/testing.md`
 - **플레이 화면 방위 표시** — 원형 미니맵에 영어 8방위를 넣고 상단에 카메라 시선 기준 360° 방향계를 추가했다. · `src/ui/map_view.gd`, `src/ui/hud.gd` · 구문 검사, 부두·갑판 1280×720 스크린샷
 - **해도 둘러보기** — M을 누르면 내 위치 주변부터 열리고, 드래그·WASD로 이동한다. 우측 작은 해도에 미탐험 영역과 내 위치, 현재 화면 범위를 표시하고 클릭으로 지역을 선택한다. · `src/ui/chart.gd`, `src/main.gd` · 해도 입력 자가 테스트와 1280×720 스크린샷

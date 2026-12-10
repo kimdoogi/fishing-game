@@ -123,6 +123,12 @@ var game: Node
 var gate: Callable                      # zone -> "" or the reason the boat is turned back
 
 var hull_id := ""                       # "" = no boat yet
+## A guest's copy: the host simulates, we follow net_target() and only add the swell.
+var puppet := false
+var _net_pos := Vector3.ZERO
+var _net_yaw := 0.0
+var _net_speed := 0.0
+var _net_age := 0.0
 var hull: Dictionary = {}
 var length := 14.0
 var half_beam := 2.6
@@ -398,6 +404,17 @@ func _build_smoke() -> void:
 	add_child(_smoke)
 
 
+## Host's boat state arrived (guests only).
+func net_target(pos: Vector3, p_yaw: float, p_speed: float, snap: bool) -> void:
+	_net_pos = pos
+	_net_yaw = p_yaw
+	_net_speed = p_speed
+	_net_age = 0.0
+	if snap:
+		yaw = p_yaw
+		global_position = Vector3(pos.x, global_position.y, pos.z)
+
+
 func toggle_engine() -> bool:
 	if rowing:
 		return false
@@ -518,71 +535,87 @@ func _process(dt: float) -> void:
 			engine = EngineState.ON
 	_smoke.emitting = engine != EngineState.OFF
 
-	# Fuel burns by gear; oars burn the rower's strength.
-	if game:
-		if running():
-			game.fuel = maxf(0.0, game.fuel - FUEL_RATE[gear + 1] * dt / 60.0)
-			if game.fuel <= 0.0:
-				engine = EngineState.OFF
-				gear = 0
-				ran_dry.emit("fuel")
-		if rowing:
-			if absf(row) > 0.05 and game.stamina > 0.0:
-				game.stamina = maxf(0.0, game.stamina - dt / 60.0)
-				if game.stamina <= 0.0:
-					ran_dry.emit("stamina")
-			elif absf(row) <= 0.05:
-				game.stamina = minf(game.stamina_max(), game.stamina + 0.5 * game.recover_mul() * dt / 60.0)
-
-	if moored and ((running() and gear != 0) or (rowing and absf(row) > 0.05)):
-		moored = false
-	if moored:
-		speed = move_toward(speed, 0.0, 4.0 * dt)
-		yaw = lerp_angle(yaw, mooring_yaw, 1.0 - exp(-dt * 1.2))
 	var top := max_speed * (speed_mult if not rowing else 1.0)
-	var target_speed := 0.0
-	if rowing:
-		var can_row: bool = game == null or game.stamina > 0.0
-		target_speed = row * top * (1.0 if row >= 0.0 else 0.5) if can_row else 0.0
-	elif running():
-		target_speed = GEAR_SPEED[gear + 1] * top
-	var accel := 2.2 if not rowing else 1.2
-	if absf(target_speed) < absf(speed):
-		accel = 1.6 if running() else (0.8 if rowing else 0.45)
-	speed = move_toward(speed, target_speed, accel * dt)
-
-	# Steering needs water over the rudder: forward way, or prop wash with a gear in.
-	# Oars can spin a rowboat on the spot.
-	var flow := clampf(absf(speed) / 3.0, 0.0, 1.0)
-	if running() and gear != 0:
-		flow = maxf(flow, 0.45)
-	if rowing:
-		flow = maxf(flow, 0.8)
-	var dir := signf(speed) if absf(speed) > 0.3 else (signf(gear) if gear != 0 else 1.0)
-	var turn_rate := 0.38 * (10.0 / maxf(length, 4.0)) ** 0.5
-	var steer := rudder * turn_rate * flow * dir
-	yaw -= steer * dt
-	var fwd := forward()
-	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
-	var pos := global_position + fwd * speed * dt
-	if moored:
-		var ease := 1.0 - exp(-dt * 1.2)
-		pos.x = lerpf(pos.x, mooring_pos.x, ease)
-		pos.z = lerpf(pos.z, mooring_pos.z, ease)
+	var steer := 0.0
+	var fwd: Vector3
+	var right: Vector3
+	var pos: Vector3
+	if puppet:
+		# A guest's copy of the host's boat: follow its position, keep our own swell.
+		_net_age += dt
+		var k := 1.0 - exp(-dt * 10.0)
+		var ahead := _net_pos + Vector3(-sin(_net_yaw), 0.0, -cos(_net_yaw)) * _net_speed * minf(_net_age, 0.3)
+		yaw = lerp_angle(yaw, _net_yaw, k)
+		speed = _net_speed
+		fwd = forward()
+		right = Vector3(cos(yaw), 0.0, -sin(yaw))
+		pos = global_position.lerp(Vector3(ahead.x, global_position.y, ahead.z), k)
+		steer = rudder * 0.38 * (10.0 / maxf(length, 4.0)) ** 0.5 * clampf(absf(speed) / 3.0, 0.0, 1.0)
 	else:
-		# Waters this boat can't handle push it back out.
-		_block_cool = maxf(0.0, _block_cool - dt)
-		if gate.is_valid():
-			var bow := pos + fwd * length * 0.5
-			var reason: String = gate.call(bow)
-			if reason != "":
-				pos = global_position - fwd * 0.4
-				speed = -absf(speed) * 0.3
-				if _block_cool <= 0.0:
-					blocked.emit(reason)
-					_block_cool = 3.0
-		pos = _collide(pos, fwd)
-	_bump_cool = maxf(0.0, _bump_cool - dt)
+		# Fuel burns by gear; oars burn the rower's strength.
+		if game:
+			if running():
+				game.fuel = maxf(0.0, game.fuel - FUEL_RATE[gear + 1] * dt / 60.0)
+				if game.fuel <= 0.0:
+					engine = EngineState.OFF
+					gear = 0
+					ran_dry.emit("fuel")
+			if rowing:
+				if absf(row) > 0.05 and game.stamina > 0.0:
+					game.stamina = maxf(0.0, game.stamina - dt / 60.0)
+					if game.stamina <= 0.0:
+						ran_dry.emit("stamina")
+				elif absf(row) <= 0.05:
+					game.stamina = minf(game.stamina_max(), game.stamina + 0.5 * game.recover_mul() * dt / 60.0)
+
+		if moored and ((running() and gear != 0) or (rowing and absf(row) > 0.05)):
+			moored = false
+		if moored:
+			speed = move_toward(speed, 0.0, 4.0 * dt)
+			yaw = lerp_angle(yaw, mooring_yaw, 1.0 - exp(-dt * 1.2))
+		var target_speed := 0.0
+		if rowing:
+			var can_row: bool = game == null or game.stamina > 0.0
+			target_speed = row * top * (1.0 if row >= 0.0 else 0.5) if can_row else 0.0
+		elif running():
+			target_speed = GEAR_SPEED[gear + 1] * top
+		var accel := 2.2 if not rowing else 1.2
+		if absf(target_speed) < absf(speed):
+			accel = 1.6 if running() else (0.8 if rowing else 0.45)
+		speed = move_toward(speed, target_speed, accel * dt)
+
+		# Steering needs water over the rudder: forward way, or prop wash with a gear in.
+		# Oars can spin a rowboat on the spot.
+		var flow := clampf(absf(speed) / 3.0, 0.0, 1.0)
+		if running() and gear != 0:
+			flow = maxf(flow, 0.45)
+		if rowing:
+			flow = maxf(flow, 0.8)
+		var dir := signf(speed) if absf(speed) > 0.3 else (signf(gear) if gear != 0 else 1.0)
+		var turn_rate := 0.38 * (10.0 / maxf(length, 4.0)) ** 0.5
+		steer = rudder * turn_rate * flow * dir
+		yaw -= steer * dt
+		fwd = forward()
+		right = Vector3(cos(yaw), 0.0, -sin(yaw))
+		pos = global_position + fwd * speed * dt
+		if moored:
+			var ease := 1.0 - exp(-dt * 1.2)
+			pos.x = lerpf(pos.x, mooring_pos.x, ease)
+			pos.z = lerpf(pos.z, mooring_pos.z, ease)
+		else:
+			# Waters this boat can't handle push it back out.
+			_block_cool = maxf(0.0, _block_cool - dt)
+			if gate.is_valid():
+				var bow := pos + fwd * length * 0.5
+				var reason: String = gate.call(bow)
+				if reason != "":
+					pos = global_position - fwd * 0.4
+					speed = -absf(speed) * 0.3
+					if _block_cool <= 0.0:
+						blocked.emit(reason)
+						_block_cool = 3.0
+			pos = _collide(pos, fwd)
+		_bump_cool = maxf(0.0, _bump_cool - dt)
 
 	# Wave heights under bow, stern and both sides.
 	var hl := length * 0.4

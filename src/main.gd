@@ -45,6 +45,10 @@ const ThumbsScript := preload("res://src/ui/thumbs.gd")
 const TankScript := preload("res://src/world/hold_tank.gd")
 const RegionsScript := preload("res://src/world/regions.gd")
 const AtmosphereScript := preload("res://src/world/atmosphere.gd")
+const NetScript := preload("res://src/net/net.gd")
+const SaveScript := preload("res://src/net/save.gd")
+const SteamScript := preload("res://src/net/steam_link.gd")
+const TitleScript := preload("res://src/ui/title.gd")
 const TRADE_REACH := 4.5
 
 var ocean: Node3D
@@ -77,6 +81,15 @@ var _shark: Node3D
 var _shark_ang := 0.0
 
 var _shot_path := ""
+var net: Node
+var steam: Node
+var title: CanvasLayer
+var slot := -1              # save slot this crew writes to (host only), -1 = don't save
+var play_secs := 0.0
+var _save_t := 120.0
+var _join_addr := ""
+var _host_local := false
+var _nettest := ""
 var _shot_frames := 150
 var _frame := 0
 var _ext_cam: Camera3D
@@ -184,6 +197,28 @@ func _ready() -> void:
 	dex.thumbs = thumbs
 	add_child(dex)
 
+	net = NetScript.new()
+	net.name = "Net"
+	net.main = self
+	add_child(net)
+	player.net = net
+	fishing.net = net
+	menu.net = net
+	cook.net = net
+	net.toast.connect(hud.feed)
+	net.session_ended.connect(_on_session_ended)
+	steam = SteamScript.new()
+	steam.name = "Steam"
+	add_child(steam)
+	steam.hosted.connect(func(peer: MultiplayerPeer) -> void: net.host(peer))
+	steam.joining.connect(func(peer: MultiplayerPeer) -> void: net.join(peer))
+	steam.failed.connect(func(reason: String) -> void: _on_session_ended(reason))
+	steam.invite.connect(_on_steam_invite)
+	title = TitleScript.new()
+	title.name = "Title"
+	title.main = self
+	add_child(title)
+
 	game.changed.connect(_on_game_changed)
 	boat.bumped.connect(_on_bumped)
 	boat.blocked.connect(func(reason: String) -> void: player.say(reason))
@@ -195,6 +230,12 @@ func _ready() -> void:
 	player.boarded.connect(_on_boarded)
 	_setup_scenery()
 	_parse_args()
+	_start_session()
+	if _nettest != "":
+		var t: Node = load("res://src/net/nettest.gd").new()
+		t.main = self
+		t.role = _nettest
+		add_child(t)
 	# Grab the mouse straight away; Esc frees it and a click grabs it again.
 	if _shot_path == "" and not _overlay_open():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -359,7 +400,7 @@ func _on_station(kind: String) -> void:
 	if fishing.busy() or _overlay_open():
 		return
 	if kind == "bunk":
-		game.nap()
+		net.act("nap")
 		hud.flash_black()
 		player.say("잠깐 눈을 붙였다… 개운하다!")
 		return
@@ -374,7 +415,7 @@ func _eat_snack() -> void:
 	if game.fullness >= 95.0:
 		player.say("아직 배부르다")
 		return
-	var r: Dictionary = game.eat("kimbap")
+	var r: Dictionary = net.act("eat", ["kimbap", []])
 	player.say("김밥 한 줄 뚝딱! 포만감 +%d  (남은 김밥 %d)" % [int(round(r["gain"])), game.snacks["kimbap"]])
 
 
@@ -421,15 +462,164 @@ func _on_ran_dry(what: String) -> void:
 
 
 func _tow() -> void:
-	var fee: int = game.pay_tow()
-	boat.return_to_berth()
+	net.act("tow")
 	player.at_helm = false
+	net.claim_helm(false)
 	player._place(true, BoatScript.GHOST_ORIGIN + boat.spawn_local)
-	player.say("털보네 견인선이 항구까지 끌어 줬다. 견인비 %d원" % fee)
+
+
+# --- Session and saving ---------------------------------------------------------
+
+## Start (or join) the crew's session once the world is built. With no network
+## flags this is solo play: a host nobody has joined.
+func _start_session() -> void:
+	# Steam only for real play: a normal launch, or --steam while testing by hand.
+	if OS.get_cmdline_user_args().is_empty() or "--steam" in OS.get_cmdline_user_args():
+		steam.start()
+	if steam.available:
+		net.my_key = str(steam.my_id)
+		net.my_name = steam.my_name
+	if net.my_name == "":
+		net.my_name = "선장"
+	if net.my_key == "":
+		net.my_key = "local-" + net.my_name
+	if Engine.has_meta("pending_lobby"):
+		var lobby: int = Engine.get_meta("pending_lobby")
+		Engine.remove_meta("pending_lobby")
+		Engine.set_meta("to_title", false)
+		begin_join_steam(lobby)
+		return
+	# No flags (a normal launch) or back from a session: the title screen decides.
+	if OS.get_cmdline_user_args().is_empty() or Engine.get_meta("to_title", false):
+		Engine.set_meta("to_title", false)
+		title.open(Engine.get_meta("end_reason", ""))
+		Engine.set_meta("end_reason", "")
+		return
+	if _join_addr != "":
+		var err: Error = net.join_local(_join_addr)
+		if err != OK:
+			_on_session_ended("연결을 시작하지 못했다 (%s)" % error_string(err))
+		return
+	if slot >= 0 and SaveScript.exists(slot):
+		_load_slot(slot)
+	if _host_local:
+		var err: Error = net.host_local()
+		if err != OK:
+			push_warning("host_local failed: %s" % error_string(err))
+			net.host(null)
+	else:
+		net.host(null)
+
+
+## A guest just got the host's state: stand on the quay by the shops.
+func on_joined() -> void:
+	player.at_helm = false
+	player._place(false, harbor.spawn_point)
+	player.look_yaw = harbor.spawn_yaw
+	player.say("%s 님의 배에 탔다! 같이 낚시하자" % net.name_of(1))
+
+
+func _on_session_ended(reason: String) -> void:
+	print("NET session ended: ", reason)
+	steam.leave()
+	Engine.set_meta("end_reason", reason)
+	Engine.set_meta("to_title", true)
+	get_tree().reload_current_scene.call_deferred()
+
+
+## Title screen choices.
+func begin_host(n: int) -> void:
+	slot = n
+	if SaveScript.exists(n):
+		_load_slot(n)
+	if steam.available:
+		steam.host()          # net.host(peer) when the lobby exists
+	elif net.host_local() != OK:
+		net.host(null)
+	player._place(false, harbor.spawn_point)
+	player.look_yaw = harbor.spawn_yaw
+	request_save()
+
+
+func begin_join_local(addr: String) -> void:
+	if net.join_local(addr) != OK:
+		_on_session_ended("연결을 시작하지 못했다")
+
+
+func begin_join_steam(lobby: int) -> void:
+	steam.join(lobby)
+
+
+## A friend's "Join game" / accepted invite while we are elsewhere.
+func _on_steam_invite(lobby: int) -> void:
+	if title.is_open and not net.in_session:
+		title.close()
+		begin_join_steam(lobby)
+		return
+	save_now()
+	net.leave()
+	steam.leave()
+	Engine.set_meta("pending_lobby", lobby)
+	get_tree().reload_current_scene.call_deferred()
+
+
+## Pause menu → title: save, leave, reload the world.
+func quit_to_title() -> void:
+	save_now()
+	steam.leave()
+	net.leave()
+	Engine.set_meta("to_title", true)
+	get_tree().reload_current_scene.call_deferred()
+
+
+func _load_slot(n: int) -> void:
+	var d: Dictionary = SaveScript.read(n)
+	if d.is_empty():
+		return
+	game.load_crew(d.get("crew", {}))
+	play_secs = float(d.get("play_secs", 0.0))
+	var players: Dictionary = d.get("players", {})
+	net.personal = players.duplicate(true)
+	if players.has(net.my_key):
+		game.load_personal(players[net.my_key])
+	_hunger_stage = game.hunger_stage()
+	# Everyone starts the session at home; the boat waits at the berth.
+	if boat.hull_id != game.boat:
+		boat.set_hull(game.boat)
+		_fit_boat_tank()
+
+
+## Write the logbook now (host only, and only when playing in a slot).
+func save_now() -> bool:
+	if slot < 0 or not net.is_host():
+		return false
+	var players: Dictionary = {}
+	for key in net.personal:
+		players[key] = net.personal[key].duplicate(true)
+	players[net.my_key] = game.personal_dict()
+	for id in net.peers:
+		var k: String = net.peers[id]["key"]
+		if players.has(k):
+			players[k]["name"] = net.peers[id]["name"]
+	var data := {
+		"version": game.SAVE_VERSION, "saved_at": Time.get_datetime_string_from_system(),
+		"play_secs": int(play_secs), "crew": game.crew_dict(true), "players": players,
+	}
+	return SaveScript.write(slot, data)
+
+
+## Something worth keeping happened (a sale, a purchase, back at the berth).
+func request_save() -> void:
+	_save_t = minf(_save_t, 1.0)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_now()
 
 
 func _overlay_open() -> bool:
-	return menu.is_open or chart.is_open or dex.is_open or cook.is_open
+	return menu.is_open or chart.is_open or dex.is_open or cook.is_open or title.is_open or title.pause_open
 
 
 func _toggle(o: CanvasLayer) -> void:
@@ -463,6 +653,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and not _overlay_open() and net.in_session and _shot_path == "":
+		title.open_pause()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("interact") and not _overlay_open() and player.input_enabled \
 			and not fishing.busy():
 		if _near(harbor.market_point):
@@ -556,7 +750,7 @@ func _process(dt: float) -> void:
 		_reveal_t = 0.4
 		var here: Vector3 = player.global_position
 		game.reveal(Vector2(here.x, here.z))
-		if not boat.moored:
+		if not boat.moored and net.is_host():
 			game.add_trail(Vector2(boat.global_position.x, boat.global_position.z))
 
 	# Live-wells show what is in the hold.
@@ -564,11 +758,18 @@ func _process(dt: float) -> void:
 	if boat.has_boat():
 		boat_tank.show_items(game.hold)
 	# Back at the berth: top up the tank and rest the arms.
-	if boat.has_boat() and boat.moored and not _was_moored:
+	if boat.has_boat() and boat.moored and not _was_moored and net.is_host():
 		var r: Array = game.refuel()
 		if r[0] > 0.05:
-			player.say("주유 %.1f분 — %d원" % [r[0], r[1]])
+			net._say_all.rpc("주유 %.1f분 — %d원" % [r[0], r[1]])
+		request_save()
 	_was_moored = boat.moored
+	# The host keeps the logbook.
+	play_secs += dt
+	_save_t -= dt
+	if _save_t <= 0.0:
+		_save_t = 120.0
+		save_now()
 	hud.peek_open = player.peeking()
 
 	hud.hint_text = _hint()
@@ -589,6 +790,21 @@ func _parse_args() -> void:
 		var key := kv[0]
 		var val := kv[1] if kv.size() > 1 else ""
 		match key:
+			"--name":
+				net.my_name = val
+			"--host":
+				_host_local = true
+			"--join":
+				_join_addr = val if val != "" else "127.0.0.1"
+			"--slot":
+				slot = int(val)
+			"--nettest":
+				_nettest = val
+			"--title":
+				Engine.set_meta("to_title", true)
+				Engine.set_meta("end_reason", val)
+			"--pause":
+				title.open_pause.call_deferred()
 			"--shot":
 				_shot_path = val
 				player.input_enabled = false

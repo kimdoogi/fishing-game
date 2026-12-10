@@ -32,6 +32,7 @@ var _snack_label: Label
 var _buff_row: HBoxContainer
 var _buff_key := "~"
 var _vignette: ColorRect
+var _feed: VBoxContainer
 var _hold: Label
 var _prompt: HBoxContainer
 var _prompt_text := "~"
@@ -386,6 +387,27 @@ func _zone_banner(zone: String) -> void:
 	_banner_title.text = Data.ZONES[zone]["name"]
 	_banner_sub.text = Data.ZONES[zone].get("desc", "")
 	_banner_t = 4.0
+
+
+## Crew news down the left side ("○○ 님이 참돔 60cm를 낚았다!"), newest at the bottom.
+func feed(text: String) -> void:
+	if _feed == null:
+		_feed = VBoxContainer.new()
+		_feed.position = Vector2(22.0, 300.0)
+		_feed.add_theme_constant_override("separation", 6)
+		_feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_feed)
+	var pill := PanelContainer.new()
+	pill.add_theme_stylebox_override("panel", Style.glass(8.0))
+	pill.add_child(Style.hud_label(text, 18, Color.WHITE, 800))
+	_feed.add_child(pill)
+	while _feed.get_child_count() > 5:
+		_feed.get_child(0).queue_free()
+		_feed.remove_child(_feed.get_child(0))
+	var tw := pill.create_tween()
+	tw.tween_interval(6.0)
+	tw.tween_property(pill, "modulate:a", 0.0, 0.8)
+	tw.tween_callback(pill.queue_free)
 
 
 ## Close the eyes for a moment (bunk nap): fade to black and back.

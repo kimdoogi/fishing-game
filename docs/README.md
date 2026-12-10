@@ -11,7 +11,8 @@ docs/
 ├── design/              기획: 무엇을 만드는가
 │   ├── game-design.md   기획서 v1.0 — 규칙과 숫자의 기준
 │   ├── concept.md       컨셉: 톤, 캐릭터, 차별점, 시장
-│   └── references.md    경쟁작·레퍼런스 조사
+│   ├── references.md    경쟁작·레퍼런스 조사
+│   └── multiplayer.md   멀티플레이·세이브 설계
 ├── wiki/                LLM 위키: 어디까지 했고 어떻게 생겼고 다음에 뭘 하나
 │   ├── README.md        위키 입구, 페이지 목록
 │   ├── status.md        현황 + 점검 결과(부족한 부분)
@@ -22,11 +23,11 @@ docs/
 │   ├── asset-pipeline.md  codex → Tripo → Godot 에셋 만드는 법
 │   ├── architecture.md  코드 구조, 데이터 흐름
 │   ├── testing.md       실행·자가 테스트·스크린샷
-│   └── systems/         시스템별: fishing, boats, world, ui, data
+│   └── systems/         시스템별: fishing, boats, world, ui, data, multiplayer
 ├── assets/
-│   └── catalog.md       3D 모델 82개 카탈로그 (자동 생성)
+│   └── catalog.md       3D 모델 카탈로그 (자동 생성)
 ├── art/                 컨셉 아트 (codex CLI) + 프롬프트
-└── screenshots/         단계별 게임 화면 (01–07)
+└── screenshots/         단계별 게임 화면 (01–10)
 ```
 
 ## 무엇을 찾을 때 어디를 보나
@@ -35,6 +36,7 @@ docs/
 |---|---|
 | 게임이 어떤 게임인지, 톤과 캐릭터 | [design/concept.md](design/concept.md), 컨셉 아트 [art/](art/) |
 | 배 가격, 출항 시간, 물고기 53종, 업그레이드 숫자 | [design/game-design.md](design/game-design.md) |
+| 멀티플레이·세이브 규칙 | [design/multiplayer.md](design/multiplayer.md), 코드는 [wiki/systems/multiplayer.md](wiki/systems/multiplayer.md) |
 | 비슷한 게임과 차별점 | [design/references.md](design/references.md) |
 | 지금 무엇이 되고 무엇이 없나 | [wiki/status.md](wiki/status.md) |
 | 다음에 무엇을 하나 | [wiki/roadmap.md](wiki/roadmap.md) |

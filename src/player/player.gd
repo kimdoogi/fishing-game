@@ -39,6 +39,7 @@ var peek_tank: Node3D
 var find_tank: Callable          # -> the live-well within reach, or null
 var find_station: Callable       # -> {"kind", "dist"} of the galley gear within reach, or {}
 var game: Node
+var net: Node                   # Net: boat commands and the wheel go through the host
 
 signal station_used(kind: String)
 signal boarded
@@ -120,14 +121,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif at_helm and event.is_action_pressed("engine"):
 		if boat.rowing:
 			say("나룻배는 엔진이 없다. W/S를 누르고 있으면 노를 젓는다")
-		elif boat.toggle_engine():
-			say("시동을 건다…" if boat.engine != BoatScript.EngineState.OFF else "시동을 껐다")
+		elif boat.engine == BoatScript.EngineState.OFF and game and game.fuel <= 0.0:
+			say("연료가 없다! [T]로 구조 요청")
+		else:
+			say("시동을 건다…" if boat.engine == BoatScript.EngineState.OFF else "시동을 껐다")
+			net.boat_cmd("engine")
 	elif at_helm and event.is_action_pressed("move_forward"):
-		boat.shift(1)
+		net.boat_cmd("shift", 1)
 	elif at_helm and event.is_action_pressed("move_back"):
-		boat.shift(-1)
+		net.boat_cmd("shift", -1)
 	elif at_helm and event.is_action_pressed("jump"):
-		boat.gear = 0
+		net.boat_cmd("stop")
 
 
 func local_position() -> Vector3:
@@ -163,6 +167,7 @@ func _interact() -> void:
 		at_helm = false
 		boat.rudder = 0.0
 		boat.row = 0.0
+		net.claim_helm(false)
 		return
 	# Galley gear (cutting board, burner, stove, bunk) unless the wheel is nearer.
 	var st: Dictionary = find_station.call() if find_station.is_valid() else {}
@@ -180,7 +185,10 @@ func _interact() -> void:
 			peek_tank = tank
 			return
 	if near_helm():
-		# Step up to the wheel (or sit at the oars) and face the bow.
+		# Step up to the wheel (or sit at the oars) and face the bow — if nobody has it.
+		if not net.claim_helm(true):
+			say("%s 님이 키를 잡고 있다" % net.name_of(net.helm_peer))
+			return
 		at_helm = true
 		_place(true, BoatScript.GHOST_ORIGIN + boat.helm_local)
 		look_yaw = 0.0
@@ -193,7 +201,7 @@ func _interact() -> void:
 			return
 	if can_disembark():
 		look_yaw += boat.yaw
-		boat.moor()
+		net.boat_cmd("moor")
 		_place(false, pier_exit)
 		say("부두에 내렸다. 배는 묶어 뒀다")
 	elif can_board():
