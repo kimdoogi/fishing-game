@@ -28,26 +28,26 @@
 | `FUEL_PRICE` | 30 | 연료 1분어치 값 |
 | `TOW_SHARE` | 0.25 | 견인비 = 어창 가치 × 이것 (최소 100원은 `Game`) |
 
-### `FISH` — 53개 (52종 + 잡동사니 1)
+### `FISH` — 54개 (일반 어종 52 + 잡동사니 1 + 전설 1)
 
 필드: `id`, `name`, `min`/`max`(cm), `price`(평균 크기 기준가), `strength`(0..1 싸움 세기), `proxy`(자기 모델이 없을 때 빌릴 모델 id), `zones`(`{구역: 스폰 가중치}`), `desc`(카드·도감 한 줄).
 
 | No | id | 이름 | cm | 기준가 | ★ | 힘 | proxy | zones (가중치) |
 |---|---|---|---|---|---|---|---|---|
-| 1 | fish_horse_mackerel | 전갱이 | 18–38 | 40 | 1 | 0.25 | | harbor 30, coast 30, island 10, coral 10 |
-| 2 | fish_mackerel | 고등어 | 25–48 | 60 | 1 | 0.35 | | harbor 10, coast 32, island 14, deep 12, fog 8, storm 6 |
-| 3 | fish_rockfish | 우럭 | 22–55 | 110 | 2 | 0.45 | | harbor 26, coast 10, island 16, fog 14 |
+| 1 | fish_horse_mackerel | 전갱이 | 18–38 | 40 | 1 | 0.25 | | beyond 18, coast 30, coral 10, fog 12, harbor 30, ice 16, island 10, trench 18 |
+| 2 | fish_mackerel | 고등어 | 25–48 | 60 | 1 | 0.35 | | beyond 12, coast 32, deep 12, fog 8, harbor 10, ice 12, island 14, storm 6, trench 12 |
+| 3 | fish_rockfish | 우럭 | 22–55 | 110 | 2 | 0.45 | | coast 10, fog 14, harbor 26, island 16 |
 | 4 | fish_goby | 망둥어 | 8–20 | 25 | 1 | 0.15 | rockfish | harbor 30 |
-| 5 | fish_greenling | 노래미 | 18–40 | 70 | 1 | 0.3 | rockfish | harbor 18, coast 8 |
-| 6 | fish_mullet | 숭어 | 30–70 | 90 | 1 | 0.45 | mackerel | harbor 14, coast 10 |
+| 5 | fish_greenling | 노래미 | 18–40 | 70 | 1 | 0.3 | rockfish | coast 8, harbor 18 |
+| 6 | fish_mullet | 숭어 | 30–70 | 90 | 1 | 0.45 | mackerel | coast 10, harbor 14 |
 | 7 | fish_black_rockfish | 볼락 | 15–30 | 120 | 2 | 0.3 | rockfish | harbor 12, island 10 |
-| 8 | fish_puffer | 복어 | 15–35 | 150 | 2 | 0.25 | red_seabream | harbor 8, coast 6 |
+| 8 | fish_puffer | 복어 | 15–35 | 150 | 2 | 0.25 | red_seabream | coast 6, harbor 8 |
 | 9 | fish_halfbeak | 학꽁치 | 20–40 | 80 | 1 | 0.3 | hairtail | coast 20 |
-| 10 | fish_spanish_mackerel | 삼치 | 50–110 | 280 | 3 | 0.6 | mackerel | coast 14, deep 8 |
+| 10 | fish_spanish_mackerel | 삼치 | 50–110 | 280 | 3 | 0.6 | mackerel | coast 14, deep 8, harbor 3 |
 | 11 | fish_flounder | 광어 | 35–90 | 320 | 3 | 0.55 | halibut | coast 12, island 8 |
 | 12 | fish_filefish | 쥐치 | 15–30 | 130 | 2 | 0.3 | red_seabream | coast 14, island 8 |
 | 13 | fish_cuttlefish | 갑오징어 | 15–35 | 220 | 2 | 0.35 | glow_squid | coast 10, island 8 |
-| 14 | fish_red_seabream | 참돔 | 30–90 | 260 | 3 | 0.65 | | coast 4, island 30, deep 6, coral 10 |
+| 14 | fish_red_seabream | 참돔 | 30–90 | 260 | 3 | 0.65 | | coast 4, coral 10, deep 6, island 30 |
 | 15 | fish_black_seabream | 감성돔 | 25–60 | 380 | 3 | 0.6 | red_seabream | island 18 |
 | 16 | fish_beakperch | 돌돔 | 25–60 | 520 | 3 | 0.7 | red_seabream | island 12 |
 | 17 | fish_opaleye | 벵에돔 | 20–50 | 300 | 3 | 0.5 | red_seabream | island 14 |
@@ -58,27 +58,27 @@
 | 22 | fish_butterflyfish | 나비고기 | 10–20 | 180 | 2 | 0.2 | clownfish | coral 20 |
 | 23 | fish_moray | 곰치 | 80–180 | 650 | 3 | 0.75 | hairtail | coral 8 |
 | 24 | fish_blue_tang | 블루탱 | 15–30 | 260 | 3 | 0.3 | clownfish | coral 14 |
-| 25 | fish_hairtail | 갈치 | 60–150 | 180 | 2 | 0.45 | | fog 26, deep 4 |
-| 26 | fish_glow_squid | 발광 오징어 | 12–30 | 160 | 2 | 0.35 | | fog 18, trench 10 |
-| 27 | fish_monkfish | 아귀 | 40–100 | 700 | 3 | 0.7 | anglerfish | fog 12 |
+| 25 | fish_hairtail | 갈치 | 60–150 | 180 | 2 | 0.45 | | deep 4, fog 26, storm 8 |
+| 26 | fish_glow_squid | 발광 오징어 | 12–30 | 160 | 2 | 0.35 | | beyond 6, fog 18, ice 6, trench 10 |
+| 27 | fish_monkfish | 아귀 | 40–100 | 700 | 3 | 0.7 | anglerfish | fog 12, trench 8 |
 | 28 | fish_ghost_anchovy | 유령멸치 | 8–15 | 450 | 3 | 0.2 | horse_mackerel | fog 14 |
 | 29 | fish_seahorse | 안개해마 | 10–25 | 800 | 3 | 0.2 | glow_squid | fog 6 |
-| 30 | fish_tuna | 참다랑어 | 90–260 | 1500 | 4 | 1.0 | | island 1.5, deep 22, storm 12 |
+| 30 | fish_tuna | 참다랑어 | 90–260 | 1500 | 4 | 1.0 | | deep 22, island 1.5, storm 12 |
 | 31 | fish_yellowtail | 방어 | 60–120 | 600 | 3 | 0.75 | tuna | deep 16 |
 | 32 | fish_mahi | 만새기 | 60–150 | 750 | 3 | 0.8 | tuna | deep 12 |
 | 33 | fish_sunfish | 개복치 | 100–300 | 2500 | 5 | 0.5 | red_seabream | deep 2 |
 | 34 | fish_marlin | 청새치 | 180–400 | 2200 | 5 | 1.0 | | storm 20 |
 | 35 | fish_thunder_eel | 번개장어 | 80–180 | 1800 | 4 | 0.85 | hairtail | storm 12 |
 | 36 | fish_swordfish | 황새치 | 150–350 | 2600 | 5 | 1.0 | marlin | storm 8 |
-| 37 | fish_flyingfish | 날치 | 20–40 | 400 | 3 | 0.35 | mackerel | storm 14, deep 6 |
+| 37 | fish_flyingfish | 날치 | 20–40 | 400 | 3 | 0.35 | mackerel | beyond 8, deep 6, storm 14 |
 | 38 | fish_halibut | 대왕 넙치 | 60–220 | 1400 | 4 | 0.85 | | ice 28 |
 | 39 | fish_cod | 대구 | 50–120 | 700 | 3 | 0.65 | rockfish | ice 20 |
 | 40 | fish_salmon | 연어 | 50–90 | 900 | 4 | 0.7 | mackerel | ice 16 |
 | 41 | fish_icefish | 얼음고기 | 20–45 | 1200 | 4 | 0.4 | horse_mackerel | ice 10 |
-| 42 | fish_arctic_char | 북극곤들매기 | 40–80 | 1100 | 4 | 0.6 | mackerel | ice 10 |
-| 43 | fish_anglerfish | 등불아귀 | 20–60 | 900 | 4 | 0.6 | | trench 28 |
-| 44 | fish_glass_octopus | 유리문어 | 20–50 | 2000 | 5 | 0.5 | glow_squid | trench 12 |
-| 45 | fish_oarfish | 산갈치 | 200–600 | 3500 | 5 | 0.9 | hairtail | trench 6 |
+| 42 | fish_arctic_char | 북극곤들매기 | 40–80 | 1100 | 4 | 0.6 | mackerel | beyond 6, ice 10 |
+| 43 | fish_anglerfish | 등불아귀 | 20–60 | 900 | 4 | 0.6 | | fog 5, trench 28 |
+| 44 | fish_glass_octopus | 유리문어 | 20–50 | 2000 | 5 | 0.5 | glow_squid | fog 2, trench 12 |
+| 45 | fish_oarfish | 산갈치 | 200–600 | 3500 | 5 | 0.9 | hairtail | ice 3, trench 6 |
 | 46 | fish_coelacanth | 실러캔스 | 100–190 | 5000 | 5 | 0.9 | rockfish | trench 3 |
 | 47 | fish_vampire_squid | 흡혈오징어 | 15–30 | 1600 | 4 | 0.4 | glow_squid | trench 10 |
 | 48 | fish_sky_ray | 구름가오리 | 80–200 | 3000 | 5 | 0.75 | | beyond 30 |
@@ -86,11 +86,12 @@
 | 50 | fish_moon_jelly | 달빛해파리 | 20–50 | 2000 | 5 | 0.2 | glow_squid | beyond 14 |
 | 51 | fish_dream_goldfish | 꿈금붕어 | 10–30 | 3600 | 5 | 0.4 | clownfish | beyond 10 |
 | 52 | fish_baby_starwhale | 아기별고래 | 100–200 | 8000 | 5 | 1.0 | tuna | beyond 3 |
-| 53 | junk_boot | 장화 | 27 | 1 | 1 | 0.08 | | harbor 12, coast 5, island 3, deep 2, fog 6, ice 4 |
+| 53 | junk_boot | 장화 | 27 | 1 | 1 | 0.08 | | coast 5, deep 2, fog 6, harbor 12, ice 4, island 3 |
+| 54 | legend_storm_marlin | 번개를 먹은 청새치 | 350–620 | 14000 | 5 | 1.35 | marlin | 폭풍 해협, 뇌광 미끼 전용 |
 
 (proxy 칸은 `fish_` 접두사를 뺐다. ★는 `stars()`로 계산한 값.) 어떤 어종이 지금 자기 모델을 갖고 있는지는 [status.md](../status.md)와 `assets/models/`.
 
-- **스폰**: 방장이 찌의 해역과 미끼를 확인하고 확정한다. 일반 미끼는 기본 가중치에 별 등급별 배율을 곱한다. 유령선 주변에서는 유령멸치를 먼저 추첨하고, 뇌광 미끼는 폭풍 전설을 부른다. [현재 해역별 확률과 미끼 규칙](../../design/game-design.md#해역별-어종-확률)
+- **스폰**: 방장이 찌의 해역과 미끼를 확인하고 확정한다. 일반 미끼는 해역에 있는 별 등급에 확률을 배정한 뒤 같은 등급의 어종끼리 가중치를 나눈다. 안개 군도 유령선 주변에서는 ★3 몫의 40%가 유령멸치에 배정되고, 뇌광 미끼는 폭풍 전설을 부른다. [현재 해역별 확률과 미끼 규칙](../../design/game-design.md#해역별-어종-확률)
 - **"소문"/해도 목록**: 가중치 **5 이상**인 구역만 보여 준다(`zone_names()`, chart 옆 패널). 5 미만은 "가끔 나오지만 소문은 안 남"이다.
 - **잡동사니**: `id`가 `junk`로 시작하면 변종이 안 붙고 도감 변종 칩도 없다.
 

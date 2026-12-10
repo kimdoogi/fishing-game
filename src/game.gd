@@ -52,9 +52,12 @@ func rename_boat(id: String, value: String) -> bool:
 	return true
 
 
+const MASTER_LESSON := "이게 내가 쓰는 상급 미끼라네. 폭풍 해협에 들어서거든 한번 써 보게. 얕은 바다에선 좀처럼 보기 힘든 녀석이 물지도 모르지."
+
 const NOTES := {
+	"bait_lesson": ["고수의 미끼 손질법", MASTER_LESSON],
 	"sighting": ["안개 속 은갈치호", "사라진 배가 안개 속에 떠 있다. 옆에 배를 묶고 선미 선실을 조사해 보자."],
-	"ghost_chest": ["선실의 보급 상자", "마른 기름종이 속에서 상급 미끼 2개를 찾아 크루의 미끼 상자에 넣었다."],
+	"ghost_chest": ["선실의 보급 상자", "기름종이에 싸인 미끼 두 개를 건져 가방에 보관했다."],
 	"bottle": ["유리병 속 해도", "닳은 종이의 북서쪽, 산호 여울에 붉은 ×가 있다. ‘야자섬 사이로 부러진 돛대가 보이면 닻을 내려라.’"],
 	"wreck": ["난파선의 선원 수첩", "선원의 유해 곁에 놓인 수첩. ‘선명은 은갈치호. 안개 군도 등대 너머에서 어제도 우리와 같은 이름의 배를 봤다.’"],
 	"ghost": ["은갈치호의 마지막 일지", "선미 선실에서 선장의 유해 곁에 남은 일지를 찾았다. ‘선미의 창백한 어군은 유령멸치다. 한 마리를 어창에 넣고 뇌광 미끼로 손질해라. 폭풍 해협에서 그것을 물었던 청새치의 등에는 번개가 흘렀다.’"],
@@ -64,6 +67,7 @@ var discoveries: Array[String] = []
 var harbor_hooks := 0
 var bait_stock := {"medium": 0, "high": 0, "storm": 0}
 var selected_bait := "basic"
+var seen_high_bait := false
 var _hook_rng := RandomNumberGenerator.new()
 
 
@@ -75,7 +79,15 @@ func discover(id: String) -> void:
 		changed.emit()
 
 
+func bait_known(id: String) -> bool:
+	match id:
+		"high": return discoveries.has("bait_lesson")
+		"storm": return discoveries.has("ghost")
+	return id in ["basic", "medium"]
+
+
 func equip_bait(id: String) -> bool:
+	if not bait_known(id): return false
 	if id != "basic" and bait_stock.get(id, 0) <= 0:
 		return false
 	selected_bait = id
@@ -84,9 +96,11 @@ func equip_bait(id: String) -> bool:
 
 ## Only the host rolls a hook and spends the crew's bait.
 func hook_result(zone: String, bait: String, near_ghost: bool) -> String:
-	if not Data.BAITS.has(bait) or (bait != "basic" and bait_stock.get(bait, 0) <= 0):
+	if not bait_known(bait) or (bait != "basic" and bait_stock.get(bait, 0) <= 0):
 		return "no_bait"
-	if zone == "harbor" and bait != "storm" and not discoveries.has("bottle"):
+	if not Data.bait_water_ok(zone, bait):
+		return "wrong_water"
+	if zone == "harbor" and bait == "medium" and not discoveries.has("bottle"):
 		harbor_hooks += 1
 		if harbor_hooks >= 4 or (harbor_hooks > 1 and _hook_rng.randf() < 0.25):
 			discover("bottle")
@@ -103,7 +117,7 @@ func hook_result(zone: String, bait: String, near_ghost: bool) -> String:
 
 
 func buy_bait(id: String) -> bool:
-	if id not in ["medium", "high"]:
+	if id not in ["medium", "high"] or not bait_known(id):
 		return false
 	var price: int = Data.BAITS[id]["price"]
 	if money < price:
@@ -114,11 +128,25 @@ func buy_bait(id: String) -> bool:
 	return true
 
 
-func bait_ingredient(id: String) -> int:
+func bait_ingredients(id: String) -> Array:
+	if id == "basic" or not bait_known(id):
+		return []
+	var picked: Array[int] = []
+	var items: Array = []
+	for slot in int(Data.BAITS[id].get("fish_needed", 1)):
+		var index := _cheapest_bait_fish(id, picked)
+		if index < 0:
+			return []
+		picked.append(index)
+		items.append(hold[index])
+	return items
+
+
+func _cheapest_bait_fish(id: String, picked: Array[int]) -> int:
 	var cheapest := -1
 	for i in hold.size():
 		var item: Dictionary = hold[i]
-		if item["id"].begins_with("junk") or item["id"] == Data.LEGEND_ID:
+		if i in picked or item["id"].begins_with("junk") or item["id"] == Data.LEGEND_ID:
 			continue
 		match id:
 			"medium", "high":
@@ -134,11 +162,12 @@ func bait_ingredient(id: String) -> int:
 	return cheapest
 
 
-func craft_bait(id: String, ingredient: Dictionary) -> bool:
-	var index := bait_ingredient(id)
-	if index < 0 or hold[index] != ingredient:
+func craft_bait(id: String, ingredients: Array) -> bool:
+	var required := bait_ingredients(id)
+	if required.is_empty() or required != ingredients:
 		return false
-	hold.remove_at(index)
+	for fish in required:
+		hold.erase(fish)
 	bait_stock[id] += 1 if id == "storm" else 3
 	changed.emit()
 	return true
@@ -210,7 +239,7 @@ func crew_dict(with_chart := true) -> Dictionary:
 		"money": money, "hold": hold.duplicate(true), "boat": boat, "boat_name": boat_name, "fuel": fuel, "stamina": stamina,
 		"levels": levels.duplicate(), "bonus_fish": bonus_fish, "dex": dex.duplicate(true),
 		"rewarded": rewarded.duplicate(),
-		"discoveries": discoveries.duplicate(), "harbor_hooks": harbor_hooks, "bait_stock": bait_stock.duplicate(),
+		"discoveries": discoveries.duplicate(), "harbor_medium_hooks": harbor_hooks, "bait_stock": bait_stock.duplicate(),
 	}
 	if with_chart:
 		d["explored"] = chart_blob()
@@ -226,10 +255,10 @@ func load_crew(d: Dictionary) -> void:
 	for note in d.get("discoveries", []):
 		if NOTES.has(note):
 			discoveries.append(note)
-	harbor_hooks = int(d.get("harbor_hooks", 0))
+	harbor_hooks = int(d.get("harbor_medium_hooks", 0))
 	for id in bait_stock:
 		bait_stock[id] = maxi(0, int(d.get("bait_stock", {}).get(id, 0)))
-	if selected_bait != "basic" and bait_stock[selected_bait] == 0:
+	if not bait_known(selected_bait) or (selected_bait != "basic" and bait_stock[selected_bait] == 0):
 		selected_bait = "basic"
 	money = int(d.get("money", money))
 	hold = d.get("hold", hold).duplicate(true)
@@ -273,10 +302,12 @@ func load_chart(blob: String) -> void:
 
 
 func personal_dict() -> Dictionary:
-	return {"fullness": snappedf(fullness, 0.1), "snacks": snacks.duplicate(), "buffs": buffs.duplicate(), "bait": selected_bait}
+	return {"fullness": snappedf(fullness, 0.1), "snacks": snacks.duplicate(), "buffs": buffs.duplicate(), "bait": selected_bait,
+		"seen_high_bait": seen_high_bait}
 
 
 func load_personal(d: Dictionary) -> void:
+	seen_high_bait = bool(d.get("seen_high_bait", false))
 	selected_bait = "basic"
 	equip_bait(d.get("bait", "basic"))
 	fullness = float(d.get("fullness", 100.0))

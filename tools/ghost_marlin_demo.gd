@@ -29,7 +29,7 @@ func _run() -> void:
 	main.give_boat("deepsea")
 	for clue in ["bottle", "wreck"]:
 		main.game.discover(clue)
-	main.game._hook_rng.seed = 1 # Repeatable first roll at the ghost anchovy school.
+	main.game._hook_rng.seed = 33 # Repeatable first roll at the ghost anchovy school.
 	main.boat.moored = false
 	if not await preload("res://tools/ghost_boarding_demo.gd").new().run(main):
 		fail("유령선 일지 조사 또는 귀선 실패")
@@ -44,12 +44,12 @@ func _run() -> void:
 	await main._wait(2.0)
 	await main._tap("interact")
 	await main._tap("tackle")
-	var index: int = main.game.bait_ingredient(SPECIAL)
-	if not main.menu.is_open or index < 0:
+	var ingredients: Array = main.game.bait_ingredients(SPECIAL)
+	if not main.menu.is_open or ingredients.is_empty():
 		fail("어창의 유령멸치를 찾지 못했다")
 		return
 	await main._wait(1.4)
-	main.menu._bait_action("craft", SPECIAL, main.game.hold[index].duplicate())
+	main.menu._bait_action("craft", SPECIAL, ingredients)
 	main.menu._bait_action("equip", SPECIAL)
 	if main.game.selected_bait != SPECIAL or main.game.bait_stock[SPECIAL] != 1:
 		fail("뇌광 미끼 제작 또는 장착 실패")

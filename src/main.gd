@@ -655,10 +655,13 @@ func _input(event: InputEvent) -> void:
 				match site:
 					"tie", "board_ghost", "return_ship":
 						net.boat_cmd(site)
+					"bait_master":
+						menu.open("mentor")
 					"chest":
 						var fresh: bool = not game.discoveries.has("ghost_chest")
 						net.act("discover", ["ghost_chest"])
-						player.say("상급 미끼 2개 획득" if fresh else "이미 비운 상자다")
+						var reward := "상급 미끼 2개 획득" if game.bait_known("high") else "기름종이 꾸러미 2개를 보관했다"
+						player.say(reward if fresh else "이미 비운 상자다")
 					"captain", "wreck":
 						var note_id := "ghost" if site == "captain" else "wreck"
 						var new_note: bool = not game.discoveries.has(note_id)
@@ -713,6 +716,8 @@ func _near(point: Vector3) -> bool:
 func _discovery_site() -> String:
 	var p := player.global_position
 	var ship: Node3D = regions.ghost_ship
+	if player.aboard and Vector2(p.x, p.z).distance_to(Data.BAIT_MASTER) <= 17.0:
+		return "bait_master"
 	if player.on_ghost:
 		var site: String = ship.site(player.body.global_position)
 		return "return_ship" if site == "return" else site
@@ -766,6 +771,7 @@ func _hint() -> String:
 	if fishing.busy():
 		return fishing.status
 	match _discovery_site():
+		"bait_master": return "[F] 낚시 고수에게 말 걸기"
 		"wreck": return "[F] 난파선 선원의 유품 조사"
 		"tie": return "[F] 유령선에 ‘%s’ 묶기" % game.ship_name()
 		"board_ghost":

@@ -9,6 +9,7 @@ const Assets := preload("res://src/assets.gd")
 const Data := preload("res://src/data.gd")
 
 var ocean: Node3D
+var bait_master := Node3D.new()
 var wreck_pos := Vector2.ZERO
 var ghost_ship: Node3D
 
@@ -37,6 +38,7 @@ func _ready() -> void:
 		add_child(_root)
 		_zone_roots[z] = _root
 		call("_build_" + z)
+	_build_bait_master()
 
 
 # --------------------------------------------------------------------- helpers
@@ -106,6 +108,28 @@ func _prop(asset: String, longest: float, pos: Vector3, yaw: float, parent: Node
 	node.rotation.y = yaw
 	(parent if parent else _root).add_child(node)
 	return node
+
+
+func _build_bait_master() -> void:
+	add_child(bait_master)
+	bait_master.position = _v3(Data.BAIT_MASTER)
+	_prop("harbor_rowboat", 5.1, Vector3(0,-0.4,0), PI/2, bait_master)
+	var angler := _prop("ajeossi_pink", 1.8, Vector3(0,0.27,0.15), PI/4, bait_master)
+	var idle := angler.find_child("AnimationPlayer", true, false) as AnimationPlayer if angler else null
+	if idle and idle.has_animation("idle"):
+		idle.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
+		idle.play("idle")
+	var grip := Vector3(0.33,1.24,0.30)
+	var tip := Vector3(2.85,2.05,-0.84)
+	var cork := Vector3(3.7,0.06,-1.2)
+	_tackle_segment(grip, tip, 0.035, _mat(Color("#665846")))
+	_tackle_segment(tip, cork, 0.009, _mat(Color("#d1dade")))
+	_mi(_ball(0.09), _mat(Color("#ee643a")), cork, bait_master)
+
+
+func _tackle_segment(a: Vector3, b: Vector3, radius: float, material: Material) -> void:
+	var piece := _mi(_cyl(radius * 0.65, radius, a.distance_to(b)), material, (a+b)*0.5, bait_master)
+	piece.quaternion = Quaternion(Vector3.UP, (b-a).normalized())
 
 
 func _pine(parent: Node3D, base: Vector3, h: float) -> void:
@@ -531,6 +555,8 @@ void fragment() {
 
 func _process(dt: float) -> void:
 	_t += dt
+	bait_master.position.y = ocean.get_height(Data.BAIT_MASTER.x, Data.BAIT_MASTER.y)
+	bait_master.rotation.z = sin(_t * 1.35) * 0.035
 	var cam := get_viewport().get_camera_3d()
 	if cam:
 		var cp := Vector2(cam.global_position.x, cam.global_position.z)

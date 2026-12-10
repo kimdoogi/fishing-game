@@ -123,7 +123,7 @@ func _guest() -> void:
 	print("NETTEST ghost_return=", main.player.aboard and not main.regions.ghost_ship.tied,
 		" log=", main.game.discoveries.has("ghost"), " name=", main.game.ship_name())
 	net.act("catch", ["fish_ghost_anchovy", 12.0, 450, "normal"])
-	var material: Dictionary = main.game.hold[main.game.bait_ingredient("storm")].duplicate()
+	var material: Array = main.game.bait_ingredients("storm")
 	net.act("craft_bait", ["storm", material])
 	var water := Vector3(0.0, 0.0, -1700.0)
 	var legend: String = await net.resolve_hook(water, "storm", false)

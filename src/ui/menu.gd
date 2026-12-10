@@ -22,6 +22,9 @@ var _tab := "gear"
 var _focus_note := ""
 var _just_found := false
 var _shown_notes: Array = []
+var _shown_high := false
+var _highlight_high := false
+var _dialogue := preload("res://src/ui/mentor_dialogue.gd").new()
 
 
 func _ready() -> void:
@@ -30,10 +33,14 @@ func _ready() -> void:
 	_root = built[0]
 	_box = built[1]
 	_root.visible = false
+	add_child(_dialogue)
+	_dialogue.hide()
 	game.changed.connect(_refresh_open_notes)
 
 
 func _refresh_open_notes() -> void:
+	if is_open and (_kind == "kit" or (_kind == "shop" and _tab == "baits")) and _shown_high != game.bait_known("high"):
+		_rebuild()
 	if is_open and _kind == "notes" and game.discoveries != _shown_notes:
 		var latest: String = game.discoveries.back() if not game.discoveries.is_empty() else ""
 		_just_found = latest != "" and not _shown_notes.has(latest)
@@ -49,14 +56,22 @@ func open(kind: String, focus_note := "", just_found := false) -> void:
 	is_open = true
 	player.input_enabled = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_root.visible = true
-	_rebuild()
+	_root.visible = kind != "mentor"
+	_dialogue.visible = kind == "mentor"
+	_highlight_high = kind == "kit" and game.bait_known("high") and not game.seen_high_bait
+	if _highlight_high:
+		net.mark_high_bait_seen()
+	if _dialogue.visible:
+		_dialogue.begin(game.bait_known("high"))
+	else:
+		_rebuild()
 
 
 func close() -> void:
 	if not is_open:
 		return
 	is_open = false
+	_dialogue.hide()
 	_root.visible = false
 	player.input_enabled = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -64,6 +79,15 @@ func close() -> void:
 
 func _input(event: InputEvent) -> void:
 	if get_viewport().gui_get_focus_owner() is LineEdit and not event.is_action_pressed("ui_cancel"):
+		return
+	if is_open and _kind == "mentor" and event.is_action_pressed("interact"):
+		get_viewport().set_input_as_handled()
+		if _dialogue.advance():
+			if game.bait_known("high"):
+				close()
+			else:
+				net.act("discover", ["bait_lesson"])
+				open("mentor_reward")
 		return
 	if is_open and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact")):
 		close()
@@ -76,6 +100,9 @@ func _rebuild() -> void:
 		child.queue_free()
 	if _kind == "market":
 		_build_market()
+	elif _kind == "mentor_reward":
+		_box.add_child(Style.header("기술 해금", "bait"))
+		_note_card(_box, "상급 미끼 손질법", "미끼 상자에서 상급 미끼를 만들어 장착할 수 있다. 낚시점에서도 구입할 수 있다.", "전수 완료")
 	elif _kind in ["kit", "notes"]:
 		_box.add_child(Style.header("낚시 가방", "bait", "어창의 물고기를 손질하거나 항해 중 얻은 단서를 읽는다."))
 		_bag_tabs()
@@ -259,11 +286,18 @@ func _action(parent: Control, title: String, callback: Callable, disabled := fal
 
 
 func _build_baits(at_shop: bool) -> void:
+	_shown_high = game.bait_known("high")
 	for id in Data.BAITS:
-		if id == "storm" and not game.discoveries.has("ghost"):
+		if not game.bait_known(id):
 			continue
+		var fresh: bool = _highlight_high and id == "high"
 		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", Style.box(Style.PAPER_DARK, Style.INK_SOFT, 1, 10, 9.0))
+		var paper := Style.box(Style.PAPER_DARK, Style.INK_SOFT, 1, 10, 9.0)
+		if fresh:
+			paper.bg_color = Style.CREAM
+			paper.border_color = Style.GOLD_DARK
+			paper.border_width_left = 5
+		card.add_theme_stylebox_override("panel", paper)
 		_box.add_child(card)
 		var col := VBoxContainer.new()
 		card.add_child(col)
@@ -271,32 +305,37 @@ func _build_baits(at_shop: bool) -> void:
 		col.add_child(row)
 		var count := "무제한" if id == "basic" else "%d개" % game.bait_stock[id]
 		row.add_child(Style.label("%s  ·  %s" % [Data.BAITS[id]["name"], count], 21))
+		if fresh:
+			row.add_theme_constant_override("separation", 12)
+			row.add_child(_badge("새로 배움"))
 		row.add_child(_spacer())
 		var selected: bool = id == game.selected_bait
 		_action(row, "장착 중" if selected else "장착", _bait_action.bind("equip", id),
 			selected or (id != "basic" and game.bait_stock[id] < 1))
 		if id == "basic":
-			col.add_child(Style.label("무료 떡밥. 흔한 물고기가 잘 문다.", 17, Style.INK_SOFT))
 			continue
 		var controls := HBoxContainer.new()
 		col.add_child(controls)
-		var index: int = game.bait_ingredient(id)
-		var recipe: String = {"medium": "물고기 1마리", "high": "어획가 350원 이상 1마리", "storm": "유령멸치 1마리"}[id]
-		if index >= 0:
-			recipe = "%s (%d원)" % [game.hold[index]["name"], game.hold[index]["price"]]
+		var ingredients: Array = game.bait_ingredients(id)
+		var recipe: String = {"medium": "물고기 1마리", "high": "마리당 350원 이상 %d마리" % Data.BAITS.high.fish_needed, "storm": "유령멸치 1마리"}[id]
+		if not ingredients.is_empty():
+			var names := PackedStringArray()
+			for item in ingredients:
+				names.append("%s (%d원)" % [item.name, item.price])
+			recipe = " + ".join(names)
 		_action(controls, "%s → %d개 제작" % [recipe, 1 if id == "storm" else 3],
-			_bait_action.bind("craft", id, game.hold[index].duplicate() if index >= 0 else {}), index < 0)
+			_bait_action.bind("craft", id, ingredients.duplicate(true)), ingredients.is_empty())
 		if at_shop and id != "storm":
 			var price: int = Data.BAITS[id]["price"]
 			_action(controls, "%d원 · 1개 구매" % price, _bait_action.bind("buy", id), game.money < price)
-	_box.add_child(Style.label("중급은 해역 기본 확률, 상급은 희귀 어종에 유리하다. 챔질에 성공하면 1개 소모.", 16, Style.INK_SOFT))
+	_box.add_child(Style.label("물고기가 걸리면 장착한 미끼를 1개 소모한다. 하급 미끼는 무제한이다.", 16, Style.INK_SOFT))
 
 
-func _bait_action(action: String, id: String, ingredient := {}) -> void:
+func _bait_action(action: String, id: String, ingredients := []) -> void:
 	match action:
 		"equip": game.equip_bait(id)
 		"buy": net.act("buy_bait", [id])
-		"craft": net.act("craft_bait", [id, ingredient])
+		"craft": net.act("craft_bait", [id, ingredients])
 	_rebuild()
 
 
@@ -377,17 +416,21 @@ func _note_card(parent: Control, title: String, text: String, marker: String) ->
 	heading.add_child(Style.label(title, 22, Style.INK, 900))
 	if highlighted:
 		heading.add_child(_spacer())
-		var tag := PanelContainer.new()
-		var fill := Style.box(Style.GOLD, Color.TRANSPARENT, 0, 5, 2)
-		fill.content_margin_left = 8
-		fill.content_margin_right = 8
-		tag.add_theme_stylebox_override("panel", fill)
-		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		heading.add_child(tag)
-		tag.add_child(Style.label(marker, 16, Style.INK, 800))
+		heading.add_child(_badge(marker))
 	var body := Style.label(text, 18, Style.INK_SOFT)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(body)
+
+
+func _badge(text: String) -> PanelContainer:
+	var tag := PanelContainer.new()
+	var fill := Style.box(Style.GOLD, Color.TRANSPARENT, 0, 5, 2)
+	fill.content_margin_left = 8
+	fill.content_margin_right = 8
+	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tag.add_theme_stylebox_override("panel", fill)
+	tag.add_child(Style.label(text, 16, Style.INK, 800))
+	return tag
 
 
 func _build_boats() -> void:

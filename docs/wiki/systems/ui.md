@@ -190,6 +190,12 @@ hud.gd는 `GREEN`/`AMBER`/`RED`/`INK`/`CREAM`을 따로 상수로 다시 정의�
 
 마젠타 키잉: `mag = clip(min(r, b) − g)`, `alpha = clip(1 − (mag − 0.35)/0.4)`, 가장자리 분홍 번짐 제거 → 알파 경계로 잘라 가운데 정렬. 실행: 프로젝트 루트에서 `python -I tools/slice_icons.py` (numpy, Pillow 필요). 새 PNG를 넣은 뒤에는 Godot `--import`를 돌려야 `ResourceLoader.exists()`가 찾는다([testing.md](../testing.md)). 아이콘 이름은 `Data.ZONES[*].icon`, `map_view.ICONS`, `menu.SHOP_ICONS`, `Data.BOATS[*].icon`과 각 화면 코드에서 문자열로 참조한다 — `Style.icon()`이 `null`이면 조용히 안 그린다.
 
+## 고수의 대화와 기술 해금
+
+`mentor_dialogue.gd`는 바다가 보이는 화면 하단에 화자와 대사 한 줄을 표시한다. F로 말을 걸고 E로 넘긴다. 작별 인사를 확인하면 크루의 발견 수첩에 손질법을 기록하고 중앙에 기술 해금 창을 연다. 도중에 Esc로 나가면 다음에 처음부터 들을 수 있다. 배운 뒤 다시 말을 걸면 안부를 나눈다.
+
+상급 미끼의 ‘새로 배움’ 표시는 각 플레이어가 미끼 상자를 처음 열 때 표시한다. 상점과 수첩을 먼저 열어도 표시가 남는다. 확인 여부는 개인 저장 데이터의 `seen_high_bait`에 기록한다.
+
 ## 새 화면 추가하기
 
 기존 오버레이(menu/chart/dex)와 같은 모양을 따른다.

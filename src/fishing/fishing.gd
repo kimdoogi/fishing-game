@@ -592,7 +592,8 @@ func _process(dt: float) -> void:
 			charge = minf(charge + dt / 1.1, 1.0)
 			pitch = 0.3 + 0.95 * charge
 			var land := _predict(tip)
-			cast_ok = not land["land"]
+			var water_ok := Data.bait_water_ok(Data.zone_at(land["pos"]), game.selected_bait)
+			cast_ok = not land["land"] and water_ok
 			cast_dist = Vector2(land["pos"].x - tip.x, land["pos"].z - tip.z).length()
 			_marker.visible = true
 			_marker.global_position = land["pos"] + Vector3(0, 0.08, 0)
@@ -601,6 +602,8 @@ func _process(dt: float) -> void:
 			_marker_mat.albedo_color = Color(0.4, 1.0, 0.5, 0.85) if cast_ok else Color(1.0, 0.3, 0.25, 0.85)
 			status = ("놓으면 던진다  %dm   [우클릭] 취소" % int(cast_dist)) if cast_ok \
 				else "거긴 땅이다! 물 쪽을 겨냥하자   [우클릭] 취소"
+			if not land["land"] and not water_ok:
+				status = _wrong_water_message()
 			if r_press:
 				state = State.IDLE
 			elif l_release:
@@ -612,7 +615,7 @@ func _process(dt: float) -> void:
 					_acc = 0.0
 					state = State.FLYING
 				else:
-					_say("물 쪽으로 던져야지!")
+					_say("물 쪽으로 던져야지!" if land["land"] else _wrong_water_message())
 					state = State.IDLE
 		State.FLYING:
 			pitch = 0.1
@@ -704,6 +707,12 @@ func _process(dt: float) -> void:
 	_draw_line(state in [State.FLYING, State.WAITING, State.BITE, State.FIGHT, State.LANDED])
 
 
+func _wrong_water_message() -> String:
+	if game.selected_bait == "high":
+		return "이 해역은 하급·중급 미끼만 쓸 수 있다. [B] 미끼 상자"
+	return "뇌광 미끼는 폭풍 해협에서만 쓸 수 있다."
+
+
 func _hook(tip: Vector3) -> void:
 	var p := _bobber.global_position
 	state = State.HOOKING
@@ -715,7 +724,7 @@ func _hook(tip: Vector3) -> void:
 			return
 		"no_bait", "wrong_water":
 			_clear()
-			_say("미끼가 떨어졌다. [B] 미끼 상자" if result == "no_bait" else "뇌광 미끼는 폭풍 해협에서만 빛난다. 미끼를 회수했다.")
+			_say("미끼가 떨어졌다. [B] 미끼 상자" if result == "no_bait" else _wrong_water_message())
 			return
 	_fish = Data.fish_by_id(result)
 	if _fish["id"] == Data.LEGEND_ID:

@@ -532,12 +532,23 @@ func _body(state: Dictionary) -> void:
 		main.game.reveal(Vector2(p.x, p.z))
 
 
+func mark_high_bait_seen() -> void:
+	main.game.seen_high_bait = true
+	if is_host():
+		main.request_save()
+	else:
+		_personal.rpc_id(1, main.game.personal_dict())
+
+
 @rpc("any_peer", "reliable")
 func _personal(d: Dictionary) -> void:
 	if is_host():
 		var id := multiplayer.get_remote_sender_id()
 		if peers.has(id):
-			personal[peers[id]["key"]] = d
+			var key: String = peers[id]["key"]
+			if d.get("seen_high_bait", false) and not personal.get(key, {}).get("seen_high_bait", false):
+				main.request_save()
+			personal[key] = d
 
 
 func _make_avatar(id: int) -> void:
