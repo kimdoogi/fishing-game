@@ -6,6 +6,17 @@
 - **위키(현황·구조·할 일)**: [docs/wiki/README.md](docs/wiki/README.md) — 다른 환경에서 이어서 작업할 때 여기서 시작
 - 컨셉: [docs/concept-design.md](docs/concept-design.md)
 
+## 받기
+
+모델·이미지는 Git LFS에 있으니 LFS를 켜고 받는다.
+
+```powershell
+git lfs install
+git clone https://github.com/kimdoogi/fishing-game.git
+```
+
+처음 한 번은 Godot 에디터로 열거나 `--headless --import`로 에셋을 가져와야 모델이 보인다.
+
 ## 실행
 
 Godot 4.7.2에서 `project.godot`를 열고 F5. 또는:
