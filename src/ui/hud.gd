@@ -222,8 +222,8 @@ func _build_banner() -> void:
 	_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_banner.offset_left = -600.0
 	_banner.offset_right = 600.0
-	_banner.offset_top = 36.0
-	_banner.offset_bottom = 160.0
+	_banner.offset_top = 78.0
+	_banner.offset_bottom = 170.0
 	_banner.alignment = BoxContainer.ALIGNMENT_CENTER
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_banner)
@@ -521,6 +521,7 @@ static func _commas(n: int) -> String:
 ## Custom-drawn gauges: crosshair and cast power, fight panel, helm panel.
 class Overlay extends Control:
 	var hud
+	var _compass_back := Style.box(Style.GLASS, Color(Style.CREAM, 0.35), 1, 10, 0.0)
 
 	func _text(at: Vector2, text: String, fs: int, color: Color, center := false, weight := 800) -> void:
 		var font := Style.font(weight)
@@ -539,6 +540,10 @@ class Overlay extends Control:
 	func _draw() -> void:
 		var f = hud.fishing
 		var c := size * 0.5
+		var camera := get_viewport().get_camera_3d()
+		if camera:
+			var forward := -camera.global_transform.basis.z
+			_draw_compass(fposmod(rad_to_deg(atan2(forward.x, -forward.z)), 360.0))
 		# Crosshair: a small ring and dot.
 		draw_circle(c, 2.5, Color(1, 1, 1, 0.9))
 		draw_arc(c, 7.0, 0.0, TAU, 24, Color(1, 1, 1, 0.35), 1.5, true)
@@ -551,6 +556,25 @@ class Overlay extends Control:
 			_draw_fight(f)
 		if hud.player.at_helm:
 			_draw_helm(hud.boat)
+
+	func _draw_compass(bearing: float) -> void:
+		var middle := size.x * 0.5
+		var half_width := minf(size.x * 0.2, 300.0)
+		var pixels_per_degree := (half_width - 22.0) / 60.0
+		draw_style_box(_compass_back, Rect2(middle - half_width, 12, half_width * 2.0, 39))
+		# Use continuous angles for placement, wrapped angles for the printed scale.
+		for tick in range(ceili((bearing - 60.0) / 5.0), floori((bearing + 60.0) / 5.0) + 1):
+			var degrees := posmod(tick * 5, 360)
+			var x := middle + (tick * 5.0 - bearing) * pixels_per_degree
+			var major := degrees % 15 == 0
+			draw_line(Vector2(x, 48.0), Vector2(x, 39.0 if major else 44.0), CREAM, 2.0 if major else 1.0)
+			if major:
+				var is_point := degrees % 45 == 0
+				var label := str(MapView.COMPASS_POINTS[floori(degrees / 45.0)]) if is_point else str(degrees)
+				_text(Vector2(x, 34.0), label, 19 if is_point else 15, AMBER if degrees == 0 else CREAM, true)
+		draw_colored_polygon(PackedVector2Array([Vector2(middle, 45), Vector2(middle - 5, 53), Vector2(middle + 5, 53)]), AMBER)
+		var nearest := posmod(roundi(bearing / 45.0), 8)
+		_text(Vector2(middle, 74.0), "%s  %03d°" % [MapView.COMPASS_POINTS[nearest], posmod(roundi(bearing), 360)], 20, CREAM, true, 900)
 
 	func _draw_fight(f) -> void:
 		var w := 600.0

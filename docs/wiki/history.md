@@ -5,6 +5,10 @@
 
 ## 2026-12-10
 
+- **테스트 창 분리** — 자가 테스트와 스크린샷을 별도 Windows 데스크톱에서 실행하고, 작업을 마치면 플레이용 게임을 한 번 연다. · `tools/test_hidden.py`, `AGENTS.md`, `docs/wiki/testing.md`
+- **플레이 화면 방위 표시** — 원형 미니맵에 영어 8방위를 넣고 상단에 카메라 시선 기준 360° 방향계를 추가했다. · `src/ui/map_view.gd`, `src/ui/hud.gd` · 구문 검사, 부두·갑판 1280×720 스크린샷
+- **해도 둘러보기** — M을 누르면 내 위치 주변부터 열리고, 드래그·WASD로 이동한다. 우측 작은 해도에 미탐험 영역과 내 위치, 현재 화면 범위를 표시하고 클릭으로 지역을 선택한다. · `src/ui/chart.gd`, `src/main.gd` · 해도 입력 자가 테스트와 1280×720 스크린샷
+- **해도 전체 보기** — 해도를 열면 탐험 격자 전체가 들어오도록 맞추고, 경계 밖을 어둡게 표시했다. 확대·이동 후 ‘전체 해도 보기’로 돌아갈 수 있다. · `src/ui/chart.gd`, `src/ui/map_view.gd`, `src/main.gd` · 해도 자가 테스트와 스크린샷 확인
 - **배고픔·요리·원양 어선** — 포만감(0–100, 활동별 소모, 단계별 불이익, 화면 가장자리 어두워짐), 김밥(H)·컵라면 매점, 도마(회)·버너(구이·라면)·주방(매운탕)·침대(낮잠) 설비와 요리 화면, 버프 4종, 4단계 원양 어선(Tripo 선체 + 코드로 지은 조타실·주방·침실, 밤 작업등, 선체 보강 2 내장), 조선소 배 그림, 첫 승선 안내, 음식 아이콘 16종 · `game.gd`, `data.gd`, `ui/cook.gd`, `world/stations.gd`, `boat/deckhouse.gd`, `boat.gd`, `ui/thumbs.gd` · 자가 테스트(김밥·구이·매운탕·낮잠·선실 바닥) + `docs/screenshots/09-food-deepsea`
 - **그래픽 다듬기** — 항구 표면 셰이더(보도블록·나무 판자·아스팔트·돌, 물에 젖은 벽 아랫부분과 물이끼), 연석·보행로·타이어 방충재, 어선 집어등을 빛나는 전구로(하늘이 어두울수록 밝아지고 갑판 조명), SSAO·대비·채도 보정, 해도가 가 본 바다에 맞춰 열림, 배 없을 때 해도에 뜨던 잘못된 항구 경고 수정 · `world/ground.gdshader`, `boat/boat_lamps.gdshader`, `harbor.gd`, `boat.gd`, `main.gd`, `ui/chart.gd`, `game.gd` · 자가 테스트 + `docs/screenshots/08-polish`
 - **문서 정리** — 문서를 `docs/` 아래로 재배치(`design/`에 기획서·컨셉·레퍼런스, 스크린샷 단계별 `screenshots/01–07`), 전체 문서 지도 `docs/README.md`, 3D 모델 카탈로그 `docs/assets/catalog.md`(자동 생성 `tools/make_catalog.py`), 파이썬 도구를 `tools/`로 통합 · `docs/*`, `tools/*` · 링크 검사
