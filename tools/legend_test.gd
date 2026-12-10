@@ -25,7 +25,12 @@ func run(main: Node) -> bool:
 	main.boat.global_position = Vector3(main.regions.wreck_pos.x + 25.0, 0, main.regions.wreck_pos.y)
 	main.player._place(true, main.boat.GHOST_ORIGIN + main.boat.spawn_local)
 	await main._wait(0.5)
+	var site_before: String = main._discovery_site()
 	await main._tap("inspect_wreck")
+	if not (main.menu.is_open and g.discoveries == ["wreck"]):
+		print("SELFTEST legend_wreck_debug site=", site_before, " menu=", main.menu.is_open, " overlay=", main._overlay_open(),
+			" busy=", rod.busy(), " d=", Vector2(main.player.global_position.x, main.player.global_position.z).distance_to(main.regions.wreck_pos),
+			" disc=", g.discoveries)
 	check("wreck_without_map", main.menu.is_open and g.discoveries == ["wreck"])
 	main.menu.close()
 	main.boat.global_position = main.regions.ghost_ship.global_position
@@ -140,8 +145,10 @@ func run(main: Node) -> bool:
 	for i in 3600:
 		if rod.state != rod.State.FIGHT:
 			break
-		if i % 8 == 0:
+		if i % 6 == 0:
 			rod.tap_inject = -1 if rod.pull_dir > 0 else 1
 		rod._fight(1.0 / 60.0, rod.stamina <= 0.0 or rod.tension < 0.72, tip)
+	if rod.state != rod.State.LANDED:
+		print("SELFTEST legend_fight_message=", rod.message, " tension=", rod.tension, " stamina=", rod.stamina)
 	check("landed", rod.state == rod.State.LANDED and g.caught(Data.LEGEND_ID) and g.discoveries.has("legend"))
 	return passed

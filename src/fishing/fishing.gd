@@ -716,8 +716,8 @@ func _process(dt: float) -> void:
 
 func _wrong_water_message() -> String:
 	if game.selected_bait == "high":
-		return "이 해역은 하급·중급 미끼만 쓸 수 있다. [B] 미끼 상자"
-	return "뇌광 미끼는 폭풍 해협에서만 쓸 수 있다."
+		return "여기선 안 먹힌다"
+	return "폭풍 해협 전용 미끼"
 
 
 func _hook(tip: Vector3) -> void:
@@ -727,15 +727,15 @@ func _hook(tip: Vector3) -> void:
 	match result:
 		"bottle":
 			_clear()
-			_say("유리병을 낚았다! 병 속 해도에 난파선이 그려져 있다. [M] 해도 · [B] 발견 수첩")
+			_say("유리병을 낚았다!  [B] 수첩")
 			return
 		"no_bait", "wrong_water":
 			_clear()
-			_say("미끼가 떨어졌다. [B] 미끼 상자" if result == "no_bait" else _wrong_water_message())
+			_say("미끼가 떨어졌다" if result == "no_bait" else _wrong_water_message())
 			return
 	_fish = Data.fish_by_id(result)
 	if _fish["id"] == Data.LEGEND_ID:
-		_say("줄을 타고 전기가 튄다! 번개를 먹은 청새치다!")
+		_say("번개를 먹은 청새치다!")
 	var t := pow(_rng.randf(), 2.2 - 0.35 * _lv("bait"))   # big ones are rare
 	_fish_cm = roundf(lerpf(_fish["min"], _fish["max"], t))
 	# Now and then a giant, a golden one, or a rainbow one.
@@ -804,6 +804,9 @@ func _fight(dt: float, reel: bool, tip: Vector3) -> void:
 		if Input.is_action_just_pressed("move_right"):
 			tap += 1
 	if tap != 0:
+		# Switching sides is one tap: the rod straightens first, then leans the new way.
+		if signf(tilt) == -signf(tap):
+			tilt = 0.0
 		tilt = clampf(tilt + 0.34 * tap, -1.0, 1.0)
 		if not tired and signf(tap) == -signf(pull_dir):
 			combo += 1

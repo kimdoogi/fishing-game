@@ -19,7 +19,7 @@ extends Node3D
 ##   --scene=WHAT     put the rod in a moment: charge, bite, fight
 ##   --fish=INDEX,CM  start already holding a catch (index into Data.FISH)
 ##   --caught=N       mark the first N species as caught in the encyclopedia
-##   --open=WHAT      open an overlay: market, shop, map, dex
+##   --open=WHAT      open an overlay: market, shop, boats, baits, map, dex, kit, notes, mentor
 ##   --money=N        start with N won
 ##   --at=ZONE[,DX,DZ] put the boat (with you on deck) in a zone, e.g. --at=coral
 ##   --boat=ID        own this boat from the start (rowboat, motorboat, trawler)
@@ -741,11 +741,11 @@ func cross_gangway(boarding: bool) -> void:
 		player.on_ghost = true
 		var dir: Vector3 = ship.to_global(ship.CABIN) - player.body.global_position
 		player.look_yaw = atan2(-dir.x, -dir.z)
-		player.say("은갈치호 · 선미 선실을 조사해 보자")
+		player.say("은갈치호")
 	else:
 		player._place(true, boat.GHOST_ORIGIN + boat.gangway_local)
 		player.look_yaw = -PI/2
-		player.say("‘%s’에 돌아왔다" % game.ship_name())
+		player.say("%s" % game.ship_name())
 
 
 func _on_bumped(strength: float) -> void:
@@ -772,19 +772,19 @@ func _hint() -> String:
 	if fishing.busy():
 		return fishing.status
 	match _discovery_site():
-		"bait_master": return "[F] 낚시 고수에게 말 걸기"
-		"wreck": return "[F] 난파선 선원의 유품 조사"
-		"tie": return "[F] 유령선에 ‘%s’ 묶기" % game.ship_name()
+		"bait_master": return "[F] 말 걸기"
+		"wreck": return "[F] 유품 조사"
+		"tie": return "[F] 배 묶기"
 		"board_ghost":
-			var berth := "[F] 유령선에 탑승하기    [G] 유령선에서 배 풀기"
+			var berth := "[F] 유령선 타기    [G] 줄 풀기"
 			if player.at_helm:
 				return "[E] 키 놓기    " + berth
 			if player.near_helm():
 				return "[E] 키 잡기    " + berth
 			return berth
-		"return_ship": return "[F] ‘%s’에 탑승하기" % game.ship_name()
-		"captain": return "[F] 선장의 유해 · 일지 읽기"
-		"chest": return "[F] 빈 상자 살펴보기" if game.discoveries.has("ghost_chest") else "[F] 보급 상자 열기"
+		"return_ship": return "[F] %s 타기" % game.ship_name()
+		"captain": return "[F] 일지 읽기"
+		"chest": return "[F] 빈 상자" if game.discoveries.has("ghost_chest") else "[F] 상자 열기"
 	if player.at_helm:
 		return ""
 	if player.peeking():
@@ -842,7 +842,7 @@ func _process(dt: float) -> void:
 		var here: Vector3 = player.global_position
 		if net.in_session and not game.discoveries.has("sighting") and regions.near_ghost(here, 48.0):
 			net.act("discover", ["sighting"])
-			player.say("은갈치호 발견! 가까이 다가가 [F]로 배를 묶자")
+			player.say("은갈치호 발견!")
 		game.reveal(Vector2(here.x, here.z))
 		if not boat.moored and net.is_host():
 			game.add_trail(Vector2(boat.global_position.x, boat.global_position.z))
@@ -927,8 +927,11 @@ func _parse_args() -> void:
 					game.record(f, lerpf(f["min"], f["max"], 0.6))
 					game.record(f, lerpf(f["min"], f["max"], 0.3))
 			"--open":
-				if val == "kit" or val == "notes":
+				if val == "kit" or val == "notes" or val == "mentor":
 					menu.open(val)
+				elif val == "baits":
+					menu._tab = "baits"
+					menu.open("shop")
 				elif val == "boats":
 					menu._tab = "boats"
 					menu.open("shop")

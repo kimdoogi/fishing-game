@@ -95,7 +95,7 @@
 | T7 | 데이터가 GDScript 상수 | 낮음 | 콘텐츠가 더 늘면 JSON/Resource로 |
 | T8 | 외부 도구 의존 | 보통 | codex CLI 로그인, Tripo 계정(크레딧), Blender. [asset-pipeline.md](asset-pipeline.md) |
 | T9 | 라이선스 정리 | 치명(출시 전) | GodotSteam(MIT, `addons/godotsteam/license.md`), Noto Sans KR(OFL)·검은고딕(OFL, `assets/fonts/OFL-BlackHanSans.txt` 있음) 라이선스 파일 동봉, Tripo·codex 생성물 상업 이용 조건 확인 |
-| T10 | 자가 테스트 타이밍이 가끔 흔들림 | 낮음 | 한 번 정지 키 입력이 빠진 적 있음. 재실행하면 통과 |
+| T10 | 자가 테스트 타이밍이 가끔 흔들림 | 낮음 | 한 번 정지 키 입력이 빠진 적 있음. `legend_wreck_without_map`이 5번 중 1번 false(원인 미확인, 실패하면 `legend_wreck_debug` 줄이 이유를 찍는다). 재실행하면 통과 |
 | T11 | 기획서 표의 일부 수치는 코드에서 역산 | 낮음 | 2026-12-10 문서↔코드 대조 후 맞춤. 앞으로 숫자를 바꾸면 둘 다 고칠 것 |
 
 ## 3. 에셋 현황

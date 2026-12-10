@@ -97,7 +97,9 @@ foreach ($f in "main.gd","data.gd","game.gd","assets.gd","harbor.gd","boat/boat.
 | `--money=N` | `game.money = N` |
 | `--caught=N` | `FISH[0..N−1]`을 도감에 두 번씩 기록(크기 범위 60%·30% 지점). 처음 잡은 것으로 치므로 **도감 보상금이 지급된다**(10종이면 +1,000원) |
 | `--open=market\|shop` | 어창에 물고기 5마리(`FISH[i % 4]`) 넣고 그 메뉴를 연다 |
-| `--open=boats` | 낚시점을 "배 사기" 탭으로 연다 (물고기 안 넣음) |
+| `--open=boats` | 낚시점을 "배" 탭으로 연다 (물고기 안 넣음) |
+| `--open=baits` | 낚시점을 "미끼" 탭으로 연다 |
+| `--open=kit\|notes\|mentor` | 낚시 가방(미끼 상자 / 발견 수첩) / 고수 대화창을 연다 |
 | `--open=map` / `--open=dex` | 전체 해도 / 도감을 연다 |
 | `--selftest` | 셀프테스트 코루틴 시작 (아래 "셀프테스트"). 다른 플래그와 섞지 않는다 |
 | `--boat=ID` | `give_boat(ID)`: `rowboat`·`motorboat`·`trawler`. 연료·체력 가득, `set_hull` (잔교에 정박, 엔진 꺼짐) |

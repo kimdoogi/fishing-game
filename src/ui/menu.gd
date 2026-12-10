@@ -107,9 +107,9 @@ func _rebuild() -> void:
 		_build_market()
 	elif _kind == "mentor_reward":
 		_box.add_child(Style.header("기술 해금", "bait"))
-		_note_card(_box, "상급 미끼 손질법", "미끼 상자에서 상급 미끼를 만들어 장착할 수 있다. 낚시점에서도 구입할 수 있다.", "전수 완료")
+		_note_card(_box, "상급 미끼 손질법", "미끼 상자에서 만들고, 낚시점에서 산다.", "전수 완료")
 	elif _kind in ["kit", "notes"]:
-		_box.add_child(Style.header("낚시 가방", "bait", "어창의 물고기를 손질하거나 항해 중 얻은 단서를 읽는다."))
+		_box.add_child(Style.header("낚시 가방", "bait", "", Style.SEA))
 		_bag_tabs()
 		if _kind == "kit":
 			_build_baits(false)
@@ -267,58 +267,72 @@ func _build_shop() -> void:
 		grid.add_child(_upgrade_card(key))
 
 
-func _action(parent: Control, title: String, callback: Callable, disabled := false) -> void:
+func _action(parent: Control, title: String, callback: Callable, disabled := false) -> Button:
 	var button := Button.new()
 	button.text = title
 	button.disabled = disabled
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.add_theme_font_size_override("font_size", 20)
 	button.pressed.connect(callback)
 	parent.add_child(button)
+	return button
 
 
+## Bait box rows: name and stock, equip; then the recipe with craft and buy.
 func _build_baits(at_shop: bool) -> void:
 	_shown_high = game.bait_known("high")
 	for id in Data.BAITS:
 		if not game.bait_known(id):
 			continue
 		var fresh: bool = _highlight_high and id == "high"
+		var selected: bool = id == game.selected_bait
 		var card := PanelContainer.new()
-		var paper := Style.box(Style.PAPER_DARK, Style.INK_SOFT, 1, 10, 9.0)
-		if fresh:
-			paper.bg_color = Style.CREAM
-			paper.border_color = Style.GOLD_DARK
-			paper.border_width_left = 5
-		card.add_theme_stylebox_override("panel", paper)
+		var rim: Color = Style.GOLD_DARK if fresh else (Style.MINT_DARK if selected else Style.OUTLINE)
+		card.add_theme_stylebox_override("panel", Style.slot(Color("#fff3cc") if fresh else Style.SLOT, rim, 10.0))
 		_box.add_child(card)
 		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 8)
 		card.add_child(col)
 		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
 		col.add_child(row)
-		var count := "무제한" if id == "basic" else "%d개" % game.bait_stock[id]
-		row.add_child(Style.label("%s  ·  %s" % [Data.BAITS[id]["name"], count], 21))
+		row.add_child(Style.icon_rect("bait", 44.0))
+		var nm := Style.title(Data.BAITS[id]["name"], 26, Style.INK)
+		nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(nm)
+		var count: String = "∞" if id == "basic" else "×%d" % game.bait_stock[id]
+		row.add_child(Style.chip("", count, Style.SEA_DARK, 24))
 		if fresh:
-			row.add_theme_constant_override("separation", 12)
-			row.add_child(_badge("새로 배움"))
+			row.add_child(_badge("NEW"))
 		row.add_child(_spacer())
-		var selected: bool = id == game.selected_bait
-		_action(row, "장착 중" if selected else "장착", _bait_action.bind("equip", id),
+		var equip := _action(row, "장착 중" if selected else "장착", _bait_action.bind("equip", id),
 			selected or (id != "basic" and game.bait_stock[id] < 1))
+		if not selected:
+			Style.paint_button(equip, Style.SEA, Style.SEA_DARK)
 		if id == "basic":
 			continue
 		var controls := HBoxContainer.new()
+		controls.add_theme_constant_override("separation", 10)
 		col.add_child(controls)
 		var ingredients: Array = game.bait_ingredients(id)
-		var recipe: String = {"medium": "물고기 1마리", "high": "마리당 350원 이상 %d마리" % Data.BAITS.high.fish_needed, "storm": "유령멸치 1마리"}[id]
+		var recipe: String = {"medium": "물고기 1마리", "high": "350원 넘는 물고기 %d마리" % Data.BAITS.high.fish_needed, "storm": "유령멸치 1마리"}[id]
 		if not ingredients.is_empty():
 			var names := PackedStringArray()
 			for item in ingredients:
-				names.append("%s (%d원)" % [item.name, item.price])
-			recipe = " + ".join(names)
-		_action(controls, "%s → %d개 제작" % [recipe, 1 if id == "storm" else 3],
+				names.append("%s %d원" % [item.name, item.price])
+			recipe = ", ".join(names)
+		var need := Style.label(recipe, 16, Style.INK_SOFT if ingredients.is_empty() else Style.INK, 800)
+		need.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		need.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		need.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		controls.add_child(need)
+		var craft := _action(controls, "제작 +%d" % (1 if id == "storm" else 3),
 			_bait_action.bind("craft", id, ingredients.duplicate(true)), ingredients.is_empty())
+		Style.paint_button(craft, Style.GOLD, Style.GOLD_DARK)
 		if at_shop and id != "storm":
 			var price: int = Data.BAITS[id]["price"]
-			_action(controls, "%d원 · 1개 구매" % price, _bait_action.bind("buy", id), game.money < price)
-	_box.add_child(Style.label("물고기가 걸리면 장착한 미끼를 1개 소모한다. 하급 미끼는 무제한이다.", 16, Style.INK_SOFT))
+			var buy := _action(controls, "%s원" % Style.commas(price), _bait_action.bind("buy", id), game.money < price)
+			Style.paint_button(buy, Style.MINT, Style.MINT_DARK)
 
 
 func _bait_action(action: String, id: String, ingredients := []) -> void:
@@ -334,22 +348,23 @@ func _bag_tabs() -> void:
 	tabs.add_tab("미끼 상자")
 	tabs.add_tab("발견 수첩")
 	tabs.current_tab = 0 if _kind == "kit" else 1
-	tabs.add_theme_font_override("font", Style.font(900))
-	tabs.add_theme_font_size_override("font_size", 21)
-	var active := Style.box(Style.SEA_DARK, Style.GOLD, 0, 8, 10)
-	active.border_width_bottom = 4
-	active.content_margin_left = 20
-	active.content_margin_right = 20
+	tabs.add_theme_font_override("font", Style.display())
+	tabs.add_theme_font_size_override("font_size", 22)
+	tabs.add_theme_constant_override("h_separation", 10)
+	var active := Style.box(Style.NAVY, Style.OUTLINE, 3, 10, 10)
+	active.border_width_bottom = 8
+	active.content_margin_left = 26
+	active.content_margin_right = 26
 	var inactive := active.duplicate() as StyleBoxFlat
-	inactive.bg_color = Style.PAPER_DARK
-	inactive.border_color = Style.PAPER_DARK
+	inactive.bg_color = Color("#d9cba7")
 	var hover := inactive.duplicate() as StyleBoxFlat
-	hover.bg_color = Style.CREAM
+	hover.bg_color = Color("#e8dcbc")
 	tabs.add_theme_stylebox_override("tab_selected", active)
 	tabs.add_theme_stylebox_override("tab_unselected", inactive)
 	tabs.add_theme_stylebox_override("tab_hovered", hover)
 	tabs.add_theme_color_override("font_selected_color", Color.WHITE)
-	tabs.add_theme_color_override("font_unselected_color", Style.INK_SOFT)
+	tabs.add_theme_color_override("font_unselected_color", Style.INK)
+	tabs.add_theme_color_override("font_outline_color", Style.OUTLINE)
 	tabs.add_theme_color_override("font_hovered_color", Style.INK)
 	tabs.tab_changed.connect(func(index: int) -> void:
 		var focused := tabs.has_focus()
@@ -384,7 +399,7 @@ func _build_notes() -> void:
 	for id in ids:
 		var marker := ""
 		if id == focus:
-			marker = "방금 획득" if _just_found else ("최근 발견" if id == latest else "다시 읽는 기록")
+			marker = "NEW" if _just_found else ("최근" if id == latest else "")
 		var note: Array = game.NOTES[id]
 		_note_card(list, note[0], note[1], marker)
 
@@ -392,18 +407,15 @@ func _build_notes() -> void:
 func _note_card(parent: Control, title: String, text: String, marker: String) -> void:
 	var highlighted := not marker.is_empty()
 	var card := PanelContainer.new()
-	var paper := Style.box(Color("#fff3cc") if highlighted else Style.CREAM,
-		Style.GOLD_DARK if highlighted else Color("#cebf9d"), 1, 9, 14)
-	if highlighted:
-		paper.border_width_left = 5
-	card.add_theme_stylebox_override("panel", paper)
+	card.add_theme_stylebox_override("panel", Style.slot(Color("#fff3cc") if highlighted else Style.SLOT,
+		Style.GOLD_DARK if highlighted else Style.OUTLINE, 14.0))
 	parent.add_child(card)
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 5)
 	card.add_child(content)
 	var heading := HBoxContainer.new()
 	content.add_child(heading)
-	heading.add_child(Style.label(title, 22, Style.INK, 900))
+	heading.add_child(Style.title(title, 26, Style.INK))
 	if highlighted:
 		heading.add_child(_spacer())
 		heading.add_child(_badge(marker))
@@ -414,12 +426,12 @@ func _note_card(parent: Control, title: String, text: String, marker: String) ->
 
 func _badge(text: String) -> PanelContainer:
 	var tag := PanelContainer.new()
-	var fill := Style.box(Style.GOLD, Color.TRANSPARENT, 0, 5, 2)
-	fill.content_margin_left = 8
-	fill.content_margin_right = 8
+	var fill := Style.box(Style.CORAL, Style.OUTLINE, 2, 6, 2)
+	fill.content_margin_left = 9
+	fill.content_margin_right = 9
 	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tag.add_theme_stylebox_override("panel", fill)
-	tag.add_child(Style.label(text, 16, Style.INK, 800))
+	tag.add_child(Style.title(text, 17, Color.WHITE))
 	return tag
 
 

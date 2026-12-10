@@ -31,12 +31,12 @@ func _ready() -> void:
 	offset_top = -225.0
 	offset_bottom = -40.0
 	theme = Style.theme()
-	var frame := Style.box(Color(Style.INK, 0.96), Style.GOLD_DARK, 1, 12, 20.0)
-	frame.border_width_left = 5
-	add_theme_stylebox_override("panel", frame)
+	add_theme_stylebox_override("panel", Style.glass(20.0))
 	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
 	add_child(col)
-	col.add_child(Style.label("낚시 고수", 22, Style.GOLD, 900))
+	# Speaker plate, like a console game's name box.
+	col.add_child(Style.ribbon("낚시 고수", "", Style.GOLD_DARK))
 	_speech = Style.label("", 25, Style.CREAM, 600)
 	_speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_speech.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -45,8 +45,8 @@ func _ready() -> void:
 	foot.alignment = BoxContainer.ALIGNMENT_END
 	foot.add_theme_constant_override("separation", 9)
 	col.add_child(foot)
-	foot.add_child(Style.keycap("E", 16))
-	_prompt = Style.label("", 18, Style.CREAM)
+	foot.add_child(Style.keycap("E", 18))
+	_prompt = Style.hud_title("", 20, Style.CREAM)
 	foot.add_child(_prompt)
 
 
@@ -67,4 +67,4 @@ func advance() -> bool:
 
 func _show_line() -> void:
 	_speech.text = _lines[_index]
-	_prompt.text = "대화 마치기" if _index == _lines.size() - 1 else "다음"
+	_prompt.text = "끝" if _index == _lines.size() - 1 else "다음"
