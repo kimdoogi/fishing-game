@@ -1,0 +1,7 @@
+Generate ONE image using your built-in image generation tool. Do not write code or scripts to draw it and do not call any external API. After it is generated, save the PNG to assets/ref/fish_moon_jelly.png inside the current working directory, then reply with only the saved path.
+
+The attached image is an existing fish asset from the same game: the new creature must match its look EXACTLY in style (flat-shaded low-poly 3D, chunky faceted planes, solid saturated colors, simple round eye with highlight, cute and toy-like), but be a different species.
+
+Subject: A moon jellyfish: rounded dome bell in glowing pale YELLOW with a four-leaf clover pattern on top, a frilly rim, and short frilly tentacles and four ruffled oral arms hanging straight down. Draw it as a solid OPAQUE low-poly object in pale tints (lighter and darker inner shapes suggest the transparency); it must not be actually see-through.
+
+Strict rules for the image: exactly ONE single creature, centered, entirely inside the frame with a margin on every side, nothing cropped. Plain pure white background. No water, no bubbles, no ground, no shadow, no glow haze, no sparkles floating around, no text, no other objects. Upright pose, bell on top, tentacles hanging down. Landscape image. Side view from slightly above.

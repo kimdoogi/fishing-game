@@ -1,0 +1,7 @@
+Generate ONE image using your built-in image generation tool. Do not write code or scripts to draw it and do not call any external API. After it is generated, save the PNG to assets/ref/harbor_crates.png inside the current working directory, then reply with only the saved path.
+
+The attached image is the STYLE REFERENCE only (do not draw the boat): match its flat-shaded low-poly 3D toy-like look, solid saturated colors, minimal textures, chunky simple shapes. The subject belongs to a small cheerful Korean fishing harbor town.
+
+Subject: A compact stack of harbor cargo as ONE object: several plastic fish crates (yellow, blue and red, open-top with grid sides) and white styrofoam boxes stacked together and tied with a tan rope; the top front crate is open and full of silver fish. Nothing else.
+
+Strict rules for the image: exactly ONE single building/object, centered, entirely inside the frame with a margin on every side, nothing cropped. Plain pure white background. No ground plane beyond the object's own footprint (at most a thin concrete slab exactly under it), no street, no water, no sky, no cast shadow on the background, NO people, NO animals, NO text, NO letters or characters anywhere (all sign boards are BLANK flat color), no logos, no borders, no inset views, no separate objects floating around. Flat-shaded low-poly 3D render style with solid colors, even soft neutral lighting. Square image. Three-quarter view from the FRONT-LEFT and slightly above, so the FRONT facade is clearly visible and one side wall and the roof are also visible.

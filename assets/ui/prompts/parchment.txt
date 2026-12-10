@@ -1,0 +1,4 @@
+Generate ONE image using your built-in image generation tool. Do not write code or scripts to draw it and do not call any external API. After it is generated, save the PNG to assets/ui/raw/parchment.png inside the current working directory, then reply with only the saved path. Square image.
+
+Image brief:
+A seamless tileable texture of warm aged parchment paper for a game's sea chart: soft cream and light tan, subtle paper fibres, faint mottled watercolour stains, very gentle and low-contrast so drawings on top stay readable. Completely flat, evenly lit, viewed straight on. No drawings, no lines, no map, no text, no border, no vignette, no torn edges.

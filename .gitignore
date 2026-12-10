@@ -1,0 +1,13 @@
+# Godot cache and editor state (rebuilt by --import)
+.godot/
+*.tmp
+*.translation
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store

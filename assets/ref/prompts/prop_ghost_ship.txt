@@ -1,0 +1,7 @@
+Generate ONE image using your built-in image generation tool. Do not write code or scripts to draw it and do not call any external API. After it is generated, save the PNG to assets/ref/prop_ghost_ship.png inside the current working directory, then reply with only the saved path.
+
+The attached image is the STYLE REFERENCE only (a sheet of game zone concept panels; do not copy its composition, boat or people): match its flat-shaded low-poly 3D toy-like look, solid saturated colors, minimal textures, chunky simple shapes.
+
+Subject: A cute spooky ghost galleon as one solid object: ragged pale grey-green wooden sailing ship with THREE masts and tattered, holey pale sails; the biggest sail has a goofy friendly SMILEY FACE (two eye holes and a wide grin) torn into it; a few small faint green lanterns hang on the hull and stern. Spooky but adorable, never scary. The whole hull is visible including the keel, floating in empty white space.
+
+Strict rules for the image: exactly ONE single object, centered, entirely inside the frame with a margin on every side, nothing cropped. Plain pure white background. NO water surface, NO sea, NO splashes, NO ground plane, NO sky, NO fog, no cast shadow on the background, NO people, NO text or letters, no logos, no borders, no inset views, nothing floating separately from the object. Flat-shaded low-poly 3D render style with solid colors, even soft neutral lighting (no glow haze around the object). Square image. Three-quarter view from slightly above.

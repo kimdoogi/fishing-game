@@ -1,0 +1,7 @@
+Generate ONE image using your built-in image generation tool. Do not write code or scripts to draw it and do not call any external API. After it is generated, save the PNG to assets/ref/water_cannon.png inside the current working directory, then reply with only the saved path.
+
+The attached image is the STYLE REFERENCE: match its flat-shaded low-poly 3D toy-like look, solid saturated colors, minimal textures, chunky simple shapes.
+
+Subject: The home-made brass water cannon from the bow of the boat in the reference image, alone: a fat polished brass pipe barrel with an elbow bend and a wide multi-hole nozzle, mounted on a swivel pedestal with a round brass base plate, with a RED valve hand-wheel on the pedestal. No operator, no boat, no water spray.
+
+Strict rules for the image: exactly ONE single object, centered, entirely inside the frame with a margin on every side, nothing cropped. Plain pure white background. No ground plane, no floor, no water, no splashes, no cast shadow, no text, no labels, no logos, no borders, no inset views, no other objects. Flat-shaded low-poly 3D render style with solid colors, even soft neutral lighting, no dramatic shadows. Square image, three-quarter view, slightly above.

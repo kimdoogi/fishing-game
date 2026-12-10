@@ -1,0 +1,7 @@
+Generate ONE image using your built-in image generation tool. Do not write code or scripts to draw it and do not call any external API. After it is generated, save the PNG to assets/ref/fish_black_rockfish.png inside the current working directory, then reply with only the saved path.
+
+The attached image is an existing fish asset from the same game: the new creature must match its look EXACTLY in style (flat-shaded low-poly 3D, chunky faceted planes, solid saturated colors, simple round eye with highlight, cute and toy-like), but be a different species.
+
+Subject: A small rockfish (Korean bollak): stocky body in DARK reddish-brown / maroon-brown (not bright red, not orange), with faint darker bands and a slightly paler brownish belly, VERY HUGE round eyes (each eye about a third of the head height, very cute), small spiny dorsal fin in the same dark brown-red, rounded tail.
+
+Strict rules for the image: exactly ONE single creature, centered, entirely inside the frame with a margin on every side, nothing cropped. Plain pure white background. No water, no bubbles, no ground, no shadow, no glow haze, no sparkles floating around, no text, no other objects. Body perfectly STRAIGHT and horizontal (not curved, not bent), head pointing LEFT, all fins visible. Landscape image. Side view, turned only very slightly three-quarter toward the camera.

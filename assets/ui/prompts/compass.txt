@@ -1,0 +1,4 @@
+Generate ONE image using your built-in image generation tool. Do not write code or scripts to draw it and do not call any external API. After it is generated, save the PNG to assets/ui/raw/compass.png inside the current working directory, then reply with only the saved path. Square image.
+
+Image brief:
+An ornate nautical compass rose for a cozy adventure game's hand-drawn sea chart: eight-pointed star with alternating navy blue and warm red points, a thin gold ring with small tick marks, dark brown ink outlines and soft watercolour fill. The north point is at the top and slightly longer. Centred, filling most of the image. The whole background is ONE flat solid pure magenta colour (#FF00FF) with no gradient and no shadow. No letters, no text, no watermark.

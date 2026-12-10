@@ -1,0 +1,10 @@
+Generate ONE image using your built-in image generation tool. Do not write code or scripts to draw it and do not call any external API. After it is generated, save the PNG to assets/ui/raw/sheet_ui.png inside the current working directory, then reply with only the saved path. Square image.
+
+Image brief:
+A game UI sprite sheet: 16 small chunky game icons arranged in a strict 4 by 4 grid of equal square cells. Each icon is centred in its cell with wide empty margins and never touches the cell edges or other icons. The whole background is ONE flat solid pure magenta colour (#FF00FF) everywhere, with no gradient, no grid lines, no borders between cells, no shadows on the background.
+Style for every icon: polished casual mobile-game icon, thick dark navy outline, bright saturated flat colours with one soft highlight, slight 3D toy look, consistent size and outline weight.
+Row 1, left to right: a shiny gold coin with a fish emblem; a blue-and-white ice cooler box; a bent fishing rod with red tip; a golden spinning fishing reel.
+Row 2: a spool of fishing line; a wriggly pink bait worm on a hook; a small boat diesel engine with a gear; a stack of wooden fish crates.
+Row 3: a brass nautical compass; a rolled treasure map scroll; a blue leather fish encyclopedia book with a fish on the cover; a ship's wooden steering wheel.
+Row 4: a gold star; a red speech bubble with a white exclamation mark; a grey shark fin in a small wave; a blue anchor.
+Constraints: no text, no letters, no numbers, no watermark.

@@ -1,0 +1,18 @@
+Generate ONE image using your built-in image generation tool. Do not write code or scripts to draw it and do not call any external API. After it is generated, save the PNG to docs/art/key-visual.png inside the current working directory (create the folder if needed), then reply with only the saved path. Landscape orientation, as close to 16:9 as the tool allows.
+
+The attached image shows the game's playable characters (pot-bellied middle-aged Korean fisherman uncles). Use the same character designs and the same art style.
+
+Image brief:
+In-game screenshot style concept art for a cheerful first-person co-op fishing adventure video game. Flat-shaded low-poly 3D with solid saturated colors, minimal textures, soft toon shadows and a soft gradient sky.
+
+Setting: the long, wide, open working deck of a REAL Korean coastal fishing boat about 14 meters long. It must read as a proper fishing vessel with lots of deck space, not a small dinghy: steel railings on both sides with a row of fishing-rod holders, fish-hold hatches in the deck floor, a string of large bare squid-fishing lamps hanging on a wire overhead, a mast with a flag, coiled ropes, ice cooler boxes and buckets, old tires as fenders, the high bow far ahead in the distance of the deck. Part of the two-level wheelhouse with windows and a life ring is visible at the left edge.
+
+Camera: FIRST-PERSON view from the player's own eyes, standing mid-deck looking forward toward the bow. At the bottom of the frame are the player's own chunky low-poly forearms and hands gripping a fishing rod and reel, and the curve of the player's own round belly in a fishing vest at the very bottom edge.
+
+Action: a few steps ahead at the right rail, a pot-bellied fisherman uncle in a bucket hat and khaki fishing vest proudly lifts a huge shiny tuna dangling from his fishing line. Next to him a second uncle in a pink floral shirt and sunglasses claps, holding a paper coffee cup. Far ahead at the bow, a third uncle in welding goggles mans a chunky home-made brass water cannon on a swivel mount, blasting a jet of water at a goofy cartoon shark circling off the bow. A seagull is perched on the rail eyeing the fish.
+
+Scene: bright turquoise (#2EC4B6) stylized sea with chunky flat-shaded waves and white foam, pale blue (#8FD3F4) sky with puffy low-poly clouds, a red buoy (#FF6B5E), a distant island with a fishing village and a lighthouse.
+
+Mood: friends laughing together, playful danger, never scary, warm midday light.
+
+Constraints: fishing rods only (no nets, no traps, no harpoons). No text, no logos, no HUD, no watermark. Not photorealistic.

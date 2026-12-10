@@ -1,0 +1,15 @@
+Generate ONE image using your built-in image generation tool. Do not write code or scripts to draw it and do not call any external API. After it is generated, save the PNG to docs/art/zones.png inside the current working directory (create the folder if needed), then reply with only the saved path. Landscape orientation, as close to 16:9 as the tool allows.
+
+The attached image shows the game's playable characters. Use the same character designs and art style for the crew.
+
+Image brief:
+Environment mood board for a cheerful co-op fishing exploration video game: a grid of six equal panels (3 columns by 2 rows) separated by thin white gutters. Every panel is a flat-shaded low-poly 3D render with solid saturated colors and soft gradient skies, and every panel shows the same REAL Korean coastal fishing boat (about 14 meters long, white hull with blue and red trim, two-level wheelhouse toward the stern, long open working deck with railings and a string of squid-fishing lamps overhead, brass water cannon on the bow; a proper fishing vessel, not a dinghy or toy tugboat) crewed by four small pot-bellied middle-aged fisherman uncles in bucket hats, fishing vests and floral shirts (not old bearded men), seen from a distance, in a different sea zone. Each zone has its own playful danger. The sea gets stranger from first panel to last.
+
+Panel 1, coral shallows: clear mint water (#3DDAD7), pink coral (#FF8FA3) visible under the surface, yellow (#FFD166) tropical fish, a half-sunken shipwreck, a cartoon shark fin circling the boat, bright daylight.
+Panel 2, fog archipelago: thick pale grey-blue fog (#B8C4D6), dark slate rock islands (#6C7A99), one distant lighthouse with a warm yellow beam (#FFE08A), the silhouette of a goofy ragged ghost ship looming in the fog.
+Panel 3, storm strait: towering dark navy waves (#2B3A55) with steel-blue faces (#4F6D8F), a yellow lightning bolt (#F5F749), the boat climbing a wave, a huge marlin leaping straight at the boat.
+Panel 4, ice floes: calm water between pale ice sheets (#DFF6FF), glacier blue (#7FC8E8) icebergs, green aurora (#9BF6C8) in a night sky, the uncles fishing with rods through a hole in a floe beside a small stove, orca fins nearby.
+Panel 5, deep trench: near-black water (#0B1026) with purple depth (#3A1C71), cross-section view showing the boat above and giant glowing cyan (#5CFFE1) squid tentacles rising from far below.
+Panel 6, beyond the map: dreamlike pastel lavender (#B8A1FF) and pink (#FFB7E0) sky, water flowing upward in ribbons, a manta ray made of cloud and a whale speckled with pale yellow stars (#FFF3B0) swimming through the air above the boat.
+
+Mood: wonder and playful danger, never scary. Constraints: no text, no captions, no logos, no UI, no watermark. Not photorealistic.

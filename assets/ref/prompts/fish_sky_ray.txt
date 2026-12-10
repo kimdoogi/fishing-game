@@ -1,0 +1,7 @@
+Generate ONE image using your built-in image generation tool. Do not write code or scripts to draw it and do not call any external API. After it is generated, save the PNG to assets/ref/fish_sky_ray.png inside the current working directory, then reply with only the saved path.
+
+The attached image is an existing fish asset from the same game: the new creature must match its look EXACTLY in style (flat-shaded low-poly 3D, chunky faceted planes, solid saturated colors, simple round eye with highlight, toy-like), but be a different species.
+
+Subject: A small manta ray made of fluffy white CLOUD: the top side is puffy rounded white cloud lumps (still low-poly and chunky), the underside is smooth pastel sky-blue, with two little cephalic lobes at the front, two small dark eyes, wide wing fins spread level and a short thin tail trailing straight back.
+
+Strict rules for the image: exactly ONE single creature, centered, entirely inside the frame with a margin on every side, nothing cropped. Plain pure white background. No water, no bubbles, no ground, no shadow, no text, no other objects. Body perfectly STRAIGHT and horizontal (not curved, not bent), head pointing LEFT, all fins visible. Landscape image. Three-quarter view from above and slightly to the side so the white cloud top and the wing shape are clear, head pointing left.

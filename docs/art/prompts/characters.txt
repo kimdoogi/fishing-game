@@ -1,0 +1,16 @@
+Generate ONE image using your built-in image generation tool. Do not write code or scripts to draw it and do not call any external API. After it is generated, save the PNG to docs/art/characters.png inside the current working directory (create the folder if needed), then reply with only the saved path. Landscape orientation, as close to 16:9 as the tool allows.
+
+Image brief:
+Playable character design lineup sheet for a cheerful first-person co-op fishing adventure video game. Plain warm off-white background, flat-shaded low-poly 3D with solid saturated colors, minimal textures, soft contact shadows under each figure. Toy-figure feel, affectionate humor.
+
+Subject: six playable characters standing side by side in a row, full body, front three-quarter view, evenly spaced. All six are pot-bellied middle-aged Korean fisherman uncles (ajeossi) built on the same simple base body: a round egg-shaped torso with a prominent belly, short stubby legs, thick forearms, chunky mitten-like hands, about 3 heads tall, big head with simple black dot eyes and thick eyebrows. Belly size varies slightly from one to the next. Each has one dominant color so players can tell each other apart at a glance: yellow, navy, orange, teal, pink, white.
+
+Left to right:
+1. Yellow: bucket hat, khaki multi-pocket fishing vest over a yellow shirt, rubber boots, holding a fishing rod, small mustache.
+2. Navy: old captain's hat, navy windbreaker that does not quite close over the belly, sunglasses, hands on hips.
+3. Orange: orange life vest over a white tank top, straw hat, towel around the neck, sandals with socks, holding a big fish proudly.
+4. Teal: teal hiking jacket and hiking pants, welding goggles on forehead, carrying a home-made brass water-cannon nozzle on the shoulder.
+5. Pink: pink floral short-sleeve shirt unbuttoned at the top, balding head, gold watch, holding a paper cup of instant coffee and an ice cooler box.
+6. White: white tank top stretched over the belly, headband, apron, holding a frying pan with a small grilled fish.
+
+Constraints: no text, no labels, no logos, no watermark. Not photorealistic. Friendly, not grotesque.

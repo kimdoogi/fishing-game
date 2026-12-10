@@ -1,0 +1,20 @@
+Generate ONE image using your built-in image generation tool. Do not write code or scripts to draw it and do not call any external API. After it is generated, save the PNG to docs/art/boat.png inside the current working directory (create the folder if needed), then reply with only the saved path. Landscape orientation, as close to 16:9 as the tool allows.
+
+The attached image shows the game's playable characters (pot-bellied middle-aged Korean fisherman uncles). Use the same character designs and the same art style for the crew.
+
+Image brief:
+Vehicle concept design sheet for a cheerful first-person co-op fishing adventure video game: the players' fishing boat. Flat-shaded low-poly 3D with solid saturated colors, minimal textures, soft toon shadows, plain warm off-white background with a patch of stylized turquoise water under the hull.
+
+Subject: a REAL working Korean coastal fishing boat, not a dinghy and not a toy tugboat. About 14 meters long, roughly seven times the height of a crew member, so that four people can walk around the deck with plenty of room. Believable fishing-vessel proportions:
+- long white fiberglass hull with blue and red trim stripes, high flared bow, registration-plate area left blank, old tires hanging as fenders, a bit of rust and patched panels;
+- a two-level wheelhouse set toward the stern with windows all around, a radar dome, antennas, a horn and a searchlight on the roof;
+- a long, wide, open working deck in front of the wheelhouse with steel railings, fish-hold hatches in the floor, a row of fishing-rod holders along both gunwales, ice cooler boxes, buckets, coiled rope, and a bolted-down fighting chair;
+- a string of large bare squid-fishing lamps hanging on a wire above the deck from bow mast to wheelhouse;
+- a mast with a small flag, life rings on the wheelhouse wall.
+Home-made defensive weapons bolted on: a chunky brass water cannon on a swivel mount at the bow, a second smaller turret on the wheelhouse roof, steel armor plates riveted along the waterline.
+
+Four pot-bellied fisherman uncles on board for scale: two fishing with rods at the rail, one at the bow cannon, one at the wheel inside the wheelhouse.
+
+Layout: one large three-quarter hero view of the whole boat from the front-left filling most of the sheet, plus one smaller top-down deck-plan view of the same boat in the lower right corner showing the walkable deck layout.
+
+Constraints: fishing rods only (no nets, no trawl gear, no traps, no crane). No text, no labels, no logos, no watermark. Not photorealistic.

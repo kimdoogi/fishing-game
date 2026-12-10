@@ -1,0 +1,10 @@
+Generate ONE image using your built-in image generation tool. Do not write code or scripts to draw it and do not call any external API. After it is generated, save the PNG to assets/ui/raw/sheet_map.png inside the current working directory, then reply with only the saved path. Square image.
+
+Image brief:
+A game UI sprite sheet: 16 small illustrated icons for a hand-drawn nautical treasure-map, arranged in a strict 4 by 4 grid of equal square cells. Each icon is centred in its cell with wide empty margins and never touches the cell edges or other icons. The whole background is ONE flat solid pure magenta colour (#FF00FF) everywhere, with no gradient, no grid lines, no shadows on the background, no borders between cells.
+Style for every icon: cute cartoon map illustration, bold dark-brown ink outline, flat watercolour fill, warm saturated colours, slightly top-down three-quarter view, consistent size and line weight, like icons on a cozy adventure game's world map.
+Row 1, left to right: a red-and-white striped lighthouse with a yellow light; a broken half-sunken wooden shipwreck with one mast; a pale green ghost galleon with tattered sails and a goofy smiley face on the main sail; a white and pale blue iceberg.
+Row 2: a tiny sandy island with two palm trees; a grey rocky islet with three dark green pine trees; a tall jagged dark rock pillar rising from waves; a purple tentacle with glowing cyan suckers curling out of dark water.
+Row 3: a small floating island with grass, a round pink tree and a waterfall pouring off the edge; a smiling blue-purple whale with yellow star spots; a cluster of small Korean harbour houses with orange and blue roofs; a red-and-white fishing boat seen from directly above, bow pointing up.
+Row 4: a colourful pink and orange coral cluster; a dark storm cloud with a yellow lightning bolt; a glowing pink jellyfish; a small school of three blue fish.
+Constraints: no text, no letters, no numbers, no watermark.
