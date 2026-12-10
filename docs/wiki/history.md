@@ -5,6 +5,10 @@
 
 ## 2026-12-10
 
+- **테스트 창 분리** — 자가 테스트와 스크린샷을 별도 Windows 데스크톱에서 실행하고, 작업을 마치면 플레이용 게임을 한 번 연다. · `tools/test_hidden.py`, `AGENTS.md`, `docs/wiki/testing.md`
+- **플레이 화면 방위 표시** — 원형 미니맵에 영어 8방위를 넣고 상단에 카메라 시선 기준 360° 방향계를 추가했다. · `src/ui/map_view.gd`, `src/ui/hud.gd` · 구문 검사, 부두·갑판 1280×720 스크린샷
+- **해도 둘러보기** — M을 누르면 내 위치 주변부터 열리고, 드래그·WASD로 이동한다. 우측 작은 해도에 미탐험 영역과 내 위치, 현재 화면 범위를 표시하고 클릭으로 지역을 선택한다. · `src/ui/chart.gd`, `src/main.gd` · 해도 입력 자가 테스트와 1280×720 스크린샷
+- **해도 전체 보기** — 해도를 열면 탐험 격자 전체가 들어오도록 맞추고, 경계 밖을 어둡게 표시했다. 확대·이동 후 ‘전체 해도 보기’로 돌아갈 수 있다. · `src/ui/chart.gd`, `src/ui/map_view.gd`, `src/main.gd` · 해도 자가 테스트와 스크린샷 확인
 - **문서 정리** — 문서를 `docs/` 아래로 재배치(`design/`에 기획서·컨셉·레퍼런스, 스크린샷 단계별 `screenshots/01–07`), 전체 문서 지도 `docs/README.md`, 3D 모델 카탈로그 `docs/assets/catalog.md`(자동 생성 `tools/make_catalog.py`), 파이썬 도구를 `tools/`로 통합 · `docs/*`, `tools/*` · 링크 검사
 - **git 저장소** — `git init`, `.gitignore`(.godot 등), `.gitattributes`(바이너리 LFS), GitHub `kimdoogi/fishing-game`에 첫 푸시 · `.gitattributes`, `docs/wiki/conventions.md` · `git ls-remote`
 - **에셋 도착·문서 대조** — 물고기 39종·통통배 모델 적용(통통배 치수로 조타실·조타 위치 조정), 위키 시스템 문서 7편, 기획서↔코드 대조 후 불일치 정리(물고기 힘 반올림 오류 복구, 별 등급·견인·업그레이드·연료 표기), 결함 수정(어창이 가득 차면 물고기를 버리던 것, 도감 변종 개수, 배 없을 때 해도의 배 아이콘, 최종 도감 보상 종 수 하드코딩, 자가 테스트의 고정 문자열) · `data.gd`, `game.gd`, `boat.gd`, `fishing.gd`, `ui/*`, `docs/*` · 자가 테스트 + 스크린샷

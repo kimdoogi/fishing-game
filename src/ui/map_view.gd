@@ -15,6 +15,7 @@ const GRASS := Color("#9cc37a")
 const TOWN := Color("#d9c5a0")
 const ROCK := Color("#9a958c")
 const TRAIL := Color(0.78, 0.2, 0.15, 0.9)
+const COMPASS_POINTS := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 
 ## Which landmarks get a picture on the chart: kind -> [icon, metres across].
 const ICONS: Dictionary = {
@@ -49,6 +50,7 @@ uniform vec2 rect_size;
 uniform vec2 ctrl_size;
 uniform float coast_y = 1e6;
 uniform float paper_px = 512.0;
+uniform bool mark_chart_edge = false;
 void fragment() {
 	vec2 px = UV * ctrl_size;
 	vec4 p = texture(paper, px / paper_px);
@@ -64,6 +66,9 @@ void fragment() {
 	float a = smoothstep(0.25, 0.6, unseen);
 	float rim = smoothstep(0.25, 0.45, unseen) * (1.0 - smoothstep(0.45, 0.75, unseen));
 	COLOR = vec4(p.rgb * (1.0 - rim * 0.35), a);
+	if (mark_chart_edge && (any(lessThan(m, vec2(0.0))) || any(greaterThan(m, vec2(1.0))))) {
+		COLOR = vec4(p.rgb * 0.62, 1.0);
+	}
 }
 """
 
@@ -77,6 +82,7 @@ func _ready() -> void:
 	var sh := Shader.new()
 	sh.code = FOG_SHADER
 	_fog_mat.shader = sh
+	_fog_mat.set_shader_parameter("mark_chart_edge", not round_frame)
 	_fog.material = _fog_mat
 	add_child(_fog)
 	_top = Control.new()
@@ -259,16 +265,22 @@ func _draw() -> void:
 ## Drawn above the fog: names of known waters, the boat, chart furniture.
 func _draw_top() -> void:
 	var ci: CanvasItem = _top
+	if not round_frame and game:
+		var corner := w2s(game.MAP_MIN.x, game.MAP_MIN.y)
+		var end := w2s(game.MAP_MAX.x, game.MAP_MAX.y)
+		ci.draw_rect(Rect2(corner, end - corner), Style.INK, false, 2.5, true)
 	if labels:
 		for z in Data.ZONE_ORDER:
 			if z == "harbor":
 				continue
 			var at: Vector2 = Data.ZONES[z]["label_at"]
 			var known: bool = game == null or game.seen(at)
-			var fs := 22 if mpp > 3.0 else 26
+			var fs := 16 if mpp > 6.0 else (22 if mpp > 3.0 else 26)
 			if known:
 				_text(w2s(at.x, at.y), Data.ZONES[z]["name"], fs, INK, 900, ci)
-		_text(w2s(0.0, 140.0), "갈매기항", 20, INK, 900, ci)
+		var harbor_label := w2s(0.0, 140.0)
+		harbor_label.y = maxf(harbor_label.y, w2s(0.0, 0.0).y + 22.0)
+		_text(harbor_label, "갈매기항", 20, INK, 900, ci)
 		if mpp < 0.9:
 			for p in Data.PLACES:
 				_text(w2s(p[1], p[2]), p[0], 15, INK, 700, ci)
@@ -295,7 +307,11 @@ func _draw_top() -> void:
 		ci.draw_arc(c, r - 5.0, 0.0, TAU, 64, Style.GOLD, 8.0, true)
 		ci.draw_arc(c, r - 1.0, 0.0, TAU, 64, INK, 2.5, true)
 		ci.draw_arc(c, r - 9.5, 0.0, TAU, 64, INK, 1.5, true)
-		_text(c + Vector2(0, -r + 18.0), "N", 18, Style.CORAL, 900, ci)
+		for i in COMPASS_POINTS.size():
+			var direction := Vector2.UP.rotated(i * TAU / COMPASS_POINTS.size())
+			var cardinal := i % 2 == 0
+			_text(c + direction * (r - 22.0), COMPASS_POINTS[i], 18 if cardinal else 15,
+				Style.CORAL_DARK if i == 0 else Style.INK, 900, ci)
 	else:
 		# Chart furniture: compass rose, scale bar, double ink border.
 		var rose := clampf(size.y * 0.2, 90.0, 150.0)

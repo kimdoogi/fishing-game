@@ -13,13 +13,16 @@
 
 ## 실행과 검사
 
+테스트는 사용자의 화면을 방해하지 않도록 진행한다. 문법 검사·임포트는 headless로, 그래픽·입력 검증은 별도 Windows 데스크톱에서 실행하는 tools/test_hidden.py로 한다. 게임 변경과 검증이 모두 끝나면 플레이용 게임 창을 최종 버전으로 한 번만 연다.
+
 ```powershell
+$py = "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe"
 $GD = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe"
-& $GD --path C:\fishing                                  # 게임 실행
-& $GD --headless --path C:\fishing --import              # 에셋 가져오기
-& $GD --headless --path C:\fishing --check-only --script res://src/main.gd   # 문법 검사 (파일마다)
-& $GD --path C:\fishing --resolution 1280x720 -- --selftest                  # 자가 테스트 (SELFTEST 줄 확인)
-& $GD --path C:\fishing --resolution 1600x900 -- --shot=C:\tmp\a.png --frames=120 --at=coral   # 스크린샷
+& $GD --path .                                  # 게임 실행
+& $GD --headless --path . --import              # 에셋 가져오기
+& $GD --headless --path . --check-only --script res://src/main.gd   # 문법 검사 (파일마다)
+& $py tools/test_hidden.py --resolution 1280x720 -- --selftest                  # 자가 테스트 (SELFTEST 줄 확인)
+& $py tools/test_hidden.py --resolution 1600x900 -- --shot=C:\tmp\a.png --frames=120 --at=coral   # 스크린샷
 ```
 
 디버그 플래그 전체는 [docs/wiki/testing.md](docs/wiki/testing.md) 또는 `src/main.gd` 맨 위.

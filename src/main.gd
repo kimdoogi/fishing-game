@@ -691,6 +691,40 @@ func _selftest() -> void:
 	# Overlays.
 	await _tap("map")
 	print("SELFTEST chart_open=", chart.is_open, " mouse_free=", Input.mouse_mode == Input.MOUSE_MODE_VISIBLE)
+	if chart.is_open:
+		var map: Control = chart._map
+		var start: Vector2 = map.center
+		Input.action_press("move_forward")
+		await _wait(0.2)
+		Input.action_release("move_forward")
+		print("SELFTEST chart_keyboard_north=", map.center.y < start.y)
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		click.position = map.get_global_rect().get_center()
+		get_viewport().push_input(click, true)
+		var drag := InputEventMouseMotion.new()
+		drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+		drag.relative = Vector2(40.0, 0.0)
+		drag.position = click.position + drag.relative
+		get_viewport().push_input(drag, true)
+		click.position = drag.position
+		click.pressed = false
+		get_viewport().push_input(click, true)
+		print("SELFTEST chart_drag_west=", map.center.x < start.x)
+		var unseen := Vector2(0, -2800)
+		var mini: Control = chart._overview
+		click.position = mini.global_position + (unseen - game.MAP_MIN) / (game.MAP_MAX - game.MAP_MIN) * mini.size
+		click.pressed = true
+		get_viewport().push_input(click, true)
+		click.pressed = false
+		get_viewport().push_input(click, true)
+		print("SELFTEST chart_overview_jump=", map.center.distance_to(unseen) < game.CELL, " still_unseen=", not game.seen(unseen))
+		chart._zoom(0.8, map.size * 0.25)
+		chart._fit_chart()
+		var view := Rect2(Vector2.ZERO, map.size)
+		print("SELFTEST chart_fits=", view.has_point(map.w2s(game.MAP_MIN.x, game.MAP_MIN.y))
+			and view.has_point(map.w2s(game.MAP_MAX.x, game.MAP_MAX.y)))
 	await _tap("map")
 	await _tap("dex")
 	print("SELFTEST dex_open=", dex.is_open, " chart_closed=", not chart.is_open)

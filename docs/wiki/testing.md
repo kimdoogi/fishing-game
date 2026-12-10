@@ -12,6 +12,8 @@
 
 ---
 
+자동 그래픽 검증은 프로젝트 루트에서 `tools/test_hidden.py`를 사용한다. 별도 Windows 데스크톱에서 GPU 렌더링과 합성 입력을 실행하며, 사용자의 데스크톱으로 전환하지 않는다. 테스트가 끝나면 로그와 지정한 PNG를 확인한다.
+
 ## Godot 실행 파일
 
 Godot 4.7.2 (winget 설치). 두 가지가 있다.
@@ -23,9 +25,10 @@ Godot 4.7.2 (winget 설치). 두 가지가 있다.
 
 폴더: `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\`
 
-PowerShell:
+PowerShell (프로젝트 루트에서 실행):
 
 ```powershell
+$py = "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe"
 $godot = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe"
 ```
 
@@ -44,8 +47,8 @@ GODOT="$LOCALAPPDATA/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_Microsoft
 | 플레이 | `& $godot --path C:\fishing` |
 | 에셋 (재)임포트 | `& $godot --headless --path C:\fishing --import` |
 | 스크립트 하나 파싱 검사 | `& $godot --headless --path C:\fishing --check-only --script res://src/boat/boat.gd` |
-| 셀프테스트 | `& $godot --path C:\fishing -- --selftest` |
-| 스크린샷 | `& $godot --path C:\fishing -- --shot=C:\tmp\a.png [다른 플래그…]` |
+| 셀프테스트 | `& $py tools/test_hidden.py -- --selftest` |
+| 스크린샷 | `& $py tools/test_hidden.py -- --shot=C:\tmp\a.png [다른 플래그…]` |
 | 모델 치수 | `& $godot --headless --path C:\fishing --script res://tools/inspect_model.gd -- <asset> <longest_m> <turn_deg>` |
 
 ### 임포트 (`--import`)
@@ -111,7 +114,7 @@ foreach ($f in "main.gd","data.gd","game.gd","assets.gd","harbor.gd","boat/boat.
 ## 셀프테스트 (`--selftest`)
 
 ```powershell
-& $godot --path C:\fishing -- --selftest | Select-String SELFTEST
+& $py tools/test_hidden.py -- --selftest | Select-String SELFTEST
 ```
 
 - 창 모드로 돌린다(콘솔 exe면 출력이 보인다). 시작하자마자 **마우스를 캡처**하고, 끝나면 `get_tree().quit()`로 스스로 닫힌다. 마우스 캡처와 화면 중앙 좌표를 쓰므로 `--headless`에서는 결과를 믿지 말 것.
@@ -156,19 +159,19 @@ foreach ($f in "main.gd","data.gd","game.gd","assets.gd","harbor.gd","boat/boat.
 화면 변화는 스크린샷으로 확인한다. `--shot`은 `--frames`(기본 150) 프레임째의 뷰포트(1600×900)를 PNG로 저장하고 종료한다. 저장 폴더는 미리 있어야 한다. 렌더링이 필요하므로 `--headless` 없이 돌린다. 찍은 PNG는 이미지를 읽을 수 있는 도구로 열어 직접 본다.
 
 ```powershell
-& $godot --path C:\fishing -- --shot=C:\tmp\start.png                                   # 시작 화면 (부두, 배 없음)
-& $godot --path C:\fishing -- --shot=C:\tmp\helm.png --boat=trawler --helm               # 조타석 + 조타 패널
-& $godot --path C:\fishing -- --shot=C:\tmp\run.png --frames=240 --boat=trawler --gear=3 --rudder=0.3 --ext=14,7,22   # 항해, 항적
-& $godot --path C:\fishing -- --shot=C:\tmp\ice.png --frames=300 --boat=trawler --upgrade=hull,3 --at=ice --look=0,8  # 구역 분위기
-& $godot --path C:\fishing -- --shot=C:\tmp\storm.png --boat=trawler --at=storm --ext=-30,12,40                      # 폭풍 (외부)
-& $godot --path C:\fishing -- --shot=C:\tmp\fight.png --boat=trawler --aboard --scene=fight                         # 싸움 패널 + 손
-& $godot --path C:\fishing -- --shot=C:\tmp\cast.png --scene=charge --look=10,5                                      # 던지기 게이지·착지 고리
-& $godot --path C:\fishing -- --shot=C:\tmp\card.png --fish=29,210,gold                                              # 잡은 물고기 카드 (참다랑어)
-& $godot --path C:\fishing -- --shot=C:\tmp\peek.png --boat=trawler --aboard --hold=10 --peek                        # 수조 + 어창 패널
-& $godot --path C:\fishing -- --shot=C:\tmp\map.png --caught=12 --open=map                                           # 해도
-& $godot --path C:\fishing -- --shot=C:\tmp\dex.png --caught=20 --open=dex                                           # 도감
-& $godot --path C:\fishing -- --shot=C:\tmp\shop.png --money=30000 --open=boats                                      # 배 사기 탭
-& $godot --path C:\fishing -- --shot=C:\tmp\hull.png --boat=motorboat --colliders --ext=8,5,10                       # 충돌체 맞춤 확인
+& $py tools/test_hidden.py -- --shot=C:\tmp\start.png                                   # 시작 화면 (부두, 배 없음)
+& $py tools/test_hidden.py -- --shot=C:\tmp\helm.png --boat=trawler --helm               # 조타석 + 조타 패널
+& $py tools/test_hidden.py -- --shot=C:\tmp\run.png --frames=240 --boat=trawler --gear=3 --rudder=0.3 --ext=14,7,22   # 항해, 항적
+& $py tools/test_hidden.py -- --shot=C:\tmp\ice.png --frames=300 --boat=trawler --upgrade=hull,3 --at=ice --look=0,8  # 구역 분위기
+& $py tools/test_hidden.py -- --shot=C:\tmp\storm.png --boat=trawler --at=storm --ext=-30,12,40                      # 폭풍 (외부)
+& $py tools/test_hidden.py -- --shot=C:\tmp\fight.png --boat=trawler --aboard --scene=fight                         # 싸움 패널 + 손
+& $py tools/test_hidden.py -- --shot=C:\tmp\cast.png --scene=charge --look=10,5                                      # 던지기 게이지·착지 고리
+& $py tools/test_hidden.py -- --shot=C:\tmp\card.png --fish=29,210,gold                                              # 잡은 물고기 카드 (참다랑어)
+& $py tools/test_hidden.py -- --shot=C:\tmp\peek.png --boat=trawler --aboard --hold=10 --peek                        # 수조 + 어창 패널
+& $py tools/test_hidden.py -- --shot=C:\tmp\map.png --caught=12 --open=map                                           # 해도
+& $py tools/test_hidden.py -- --shot=C:\tmp\dex.png --caught=20 --open=dex                                           # 도감
+& $py tools/test_hidden.py -- --shot=C:\tmp\shop.png --money=30000 --open=boats                                      # 배 사기 탭
+& $py tools/test_hidden.py -- --shot=C:\tmp\hull.png --boat=motorboat --colliders --ext=8,5,10                       # 충돌체 맞춤 확인
 ```
 
 팁:
